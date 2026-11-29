@@ -84,7 +84,9 @@ export async function POST(request: Request) {
         Authorization: `Bearer ${privateKey}`,
       },
       body: JSON.stringify({
-        pageConfigUuid: process.env.CLOVER_PAGE_CONFIG_UUID || "B1SEXQJM5TXGP",
+...(cloverBase.includes("sandbox")
+  ? {}
+  : { pageConfigUuid: process.env.CLOVER_PAGE_CONFIG_UUID || "B1SEXQJM5TXGP" }),        
         customer: { email: session.email },
         shoppingCart: {
           lineItems: [{
