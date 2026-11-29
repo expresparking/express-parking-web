@@ -17,7 +17,12 @@ export type ParkingOption = {
 
 export type NotificationMethod = "email" | "sms";
 
-export type ParkingExtensionOptionCode = "plus-one-hour" | "plus-two-hours" | "plus-three-hours";
+export type ParkingExtensionOptionCode =
+  | "plus-one-hour"
+  | "plus-two-hours"
+  | "plus-three-hours"
+  | "plus-evening"
+  | "plus-overnight";
 
 export type ParkingExtensionOption = {
   code: ParkingExtensionOptionCode;
@@ -151,21 +156,37 @@ export function getParkingOptions(now = new Date()): ParkingOption[] {
   return options;
 }
 
-export function getExtensionOptions(currentExpiresAt: string, now = new Date()): ParkingExtensionOption[] {
+export function getExtensionOptions(
+  currentExpiresAt: string,
+  now = new Date()
+): ParkingExtensionOption[] {
   const currentExpiry = new Date(currentExpiresAt);
   if (Number.isNaN(currentExpiry.getTime()) || currentExpiry <= now) return [];
 
-  // Extensions can be purchased at any hour, including Sundays and across midnight.
-  return ([1, 2, 3] as const).map((hours) => {
-    const expiresAt = new Date(currentExpiry.getTime() + hours * 3_600_000);
-    return {
-      code: (hours === 1 ? "plus-one-hour" : hours === 2 ? "plus-two-hours" : "plus-three-hours") as ParkingExtensionOptionCode,
-      label: `+${hours} Hour${hours > 1 ? "s" : ""}`,
-      detail: `New expiration: ${new Intl.DateTimeFormat("en-US", { timeZone: GRANT_GARAGE.timeZone, dateStyle: "short", timeStyle: "short" }).format(expiresAt)}`,
-      amountCents: hours * 500,
-      expiresAt: expiresAt.toISOString(),
+  const options: ParkingExtensionOption[] = [];
+
+  for (const option of getParkingOptions(currentExpiry)) {
+    const codes: Partial<Record<ParkingOptionCode, ParkingExtensionOptionCode>> = {
+      "one-hour": "plus-one-hour",
+      "two-hours": "plus-two-hours",
+      "three-hours": "plus-three-hours",
+      "evening": "plus-evening",
+      "overnight": "plus-overnight",
     };
-  });
+
+    const code = codes[option.code];
+    if (!code) continue;
+
+    options.push({
+      code,
+      label: option.label,
+      detail: option.detail,
+      amountCents: option.amountCents,
+      expiresAt: option.expiresAt,
+    });
+  }
+
+  return options;
 }
 
 export function normalizePlate(value: string) {
