@@ -70,7 +70,9 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         // Sandbox uses the test merchant default Hosted Checkout configuration.
         ...(cloverBase === "https://apisandbox.dev.clover.com" ? {} : { pageConfigUuid: process.env.CLOVER_PAGE_CONFIG_UUID || "B1SEXQJM5TXGP" }),
-        ...(notificationMethod === "email" ? { customer: { email } } : {}),
+        customer: notificationMethod === "email"
+  ? { email }
+  : { phoneNumber: phone },
         shoppingCart: { lineItems: [{ name: `${GRANT_GARAGE.name} — ${option.label}`, note: `Plate ${plateState} ${plate} · Space ${spaceNumber}`, price: option.amountCents, unitQty: 1 }] },
         redirectUrls: {
           success: `${siteUrl}/pay/confirmation?session=${id}`,
