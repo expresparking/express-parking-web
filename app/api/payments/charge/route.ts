@@ -60,11 +60,15 @@ async function chargePayment(
 }
 
 export async function POST(request: Request) {
-  if (process.env.VERCEL_ENV !== "preview" || process.env.SUPABASE_URL?.trim().replace(/\/+$/, "") !== "https://iyfljtotiezzemeyyrmex.supabase.co" || process.env.CLOVER_MERCHANT_ID !== "4HQRX7ES4K2V1" || !hasParkingDatabase()) {
-    return NextResponse.json(
-      { error: "Sandbox testing only." },
-      { status: 403 }
-    );
+  const checks = {
+    preview: process.env.VERCEL_ENV === "preview",
+    sandboxDatabase: process.env.SUPABASE_URL?.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/i, "") === "https://iyfljtotiezzemeyyrmex.supabase.co",
+    sandboxMerchant: process.env.CLOVER_MERCHANT_ID === "4HQRX7ES4K2V1",
+    databaseConfigured: hasParkingDatabase(),
+  };
+  if (!Object.values(checks).every(Boolean)) {
+    console.warn("Sandbox payment configuration blocked", checks);
+    return NextResponse.json({ error: "Sandbox configuration blocked." }, { status: 403 });
   }
 
   try {
