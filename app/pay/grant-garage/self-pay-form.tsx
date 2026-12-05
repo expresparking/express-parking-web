@@ -1,5 +1,6 @@
 "use client";
 
+import CloverPayment from "../../components/CloverPayment";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { GRANT_GARAGE, getParkingOptions, normalizePhone, normalizePlate, normalizeSpaceNumber } from "../../lib/self-pay";
@@ -9,6 +10,15 @@ const STATES = ["CT", "NY", "MA", "NJ", "RI", "PA", "ME", "NH", "VT", "DE", "MD"
 const SMS_DISCLOSURE_VERSION = "express-parking-sms-2026-11-07";
 
 export function SelfPayForm() {
+  const [checkout, setCheckout] = useState<{attemptId: string; amountCents: number; serviceCode: string; plate: string; state: string; spaceNumber: string} | null>(null);
+  const sandbox = process.env.NEXT_PUBLIC_CLOVER_PUBLIC_KEY && process.env.NEXT_PUBLIC_VERCEL_ENV === "preview";
+  async function pay(token: string) {
+    if (!checkout) throw new Error("Missing checkout");
+    const response = await fetch("/api/payments/charge", {method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({...checkout, division:"parking", token, expectedAmountCents:checkout.amountCents})});
+    const result = await response.json();
+    if (!response.ok || !result.success || !result.sessionId) throw new Error("Payment unconfirmed");
+    window.location.assign(`/pay/confirmation?session=${encodeURIComponent(result.sessionId)}`);
+  }
   const [mounted, setMounted] = useState(false);
   const [plate, setPlate] = useState("");
   const [state, setState] = useState("CT");
@@ -29,6 +39,12 @@ export function SelfPayForm() {
     setError("");
     const cleanPlate = normalizePlate(plate);
     const cleanSpaceNumber = normalizeSpaceNumber(spaceNumber);
+    if (sandbox) {
+      const option = options.find(o => o.code === selected);
+      if (cleanPlate.length < 2 || !cleanSpaceNumber || !option || !/^[A-Z]{2}$/.test(state)) { setError("Enter vehicle information and select parking."); return; }
+      setCheckout({attemptId: crypto.randomUUID(), amountCents:option.amountCents, serviceCode:option.code, plate:cleanPlate, state, spaceNumber:cleanSpaceNumber});
+      return;
+    }
     const cleanPhone = normalizePhone(phone);
     if (cleanPlate.length < 2 || !cleanSpaceNumber || !selected || (notificationMethod === "email" && !email)) {
       setError("Enter your license plate, state, space number, contact information, and parking option.");
@@ -68,7 +84,7 @@ export function SelfPayForm() {
           <p>Self-pay parking available 24/7, including Sundays. Select your parking period below.</p>
         </div>
 
-        {!mounted ? <div className="self-pay-notice">Checking today&apos;s parking options…</div> : options.length === 0 ? (
+        {checkout ? <><p>Sandbox test only — use test card details.</p><CloverPayment merchantId="4HQRX7ES4K2V1" amountCents={checkout.amountCents} onTokenReady={pay} /></> : !mounted ? <div className="self-pay-notice">Checking today&apos;s parking options…</div> : options.length === 0 ? (
           <div className="self-pay-closed" role="status">
             <strong>Self-pay is currently closed</strong>
             <p>Parking options are temporarily unavailable. Please refresh or contact the garage.</p>
@@ -90,7 +106,7 @@ export function SelfPayForm() {
               <label>Parking space number
                 <input value={spaceNumber} onChange={(event) => setSpaceNumber(normalizeSpaceNumber(event.target.value))} autoCapitalize="characters" autoCorrect="off" inputMode="text" placeholder="Example: 125" maxLength={8} required />
               </label>
-              <div className="self-pay-reminder-choice">
+              {!sandbox && <><div className="self-pay-reminder-choice">
                 <span>How would you like to receive your parking confirmation?</span>
                 <label><input type="radio" name="notification-method" value="email" checked={notificationMethod === "email"} onChange={() => setNotificationMethod("email")} /> Email</label>
                 <label><input type="radio" name="notification-method" value="sms" checked={notificationMethod === "sms"} onChange={() => setNotificationMethod("sms")} /> Text message</label>
@@ -110,7 +126,7 @@ export function SelfPayForm() {
                   </label>
                   <small className="self-pay-reminder-note">Text messages are optional. Choose email if you prefer not to opt in.</small>
                 </>
-              )}
+              )}</>}
             </fieldset>
 
             <fieldset>
