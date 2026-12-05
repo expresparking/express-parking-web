@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { optionByCode } from "../../../lib/self-pay";
+import { hasParkingDatabase, supabaseRequest } from "../../../lib/supabase-rest";
+import { GRANT_GARAGE, normalizePlate, normalizeSpaceNumber, optionByCode } from "../../../lib/self-pay";
 import { velorService } from "../../../lib/velor-booking";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -59,7 +60,7 @@ async function chargePayment(
 }
 
 export async function POST(request: Request) {
-  if (process.env.VERCEL_ENV !== "preview") {
+  if (process.env.VERCEL_ENV !== "preview" || process.env.SUPABASE_URL?.trim().replace(/\/+$/, "") !== "https://iyfljtotiezzemeyyrmex.supabase.co" || process.env.CLOVER_MERCHANT_ID !== "4HQRX7ES4K2V1" || !hasParkingDatabase()) {
     return NextResponse.json(
       { error: "Sandbox testing only." },
       { status: 403 }
@@ -116,6 +117,13 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!parking) return NextResponse.json({ error: "Velor booking payment is not enabled yet." }, { status: 503 });
+    const plate = normalizePlate(String(body.plate || ""));
+    const space = normalizeSpaceNumber(String(body.spaceNumber || ""));
+    const state = String(body.state || "").toUpperCase();
+    if (plate.length < 2 || !space || !/^[A-Z]{2}$/.test(state)) return NextResponse.json({ error: "Invalid vehicle information." }, { status: 400 });
+    // Reserve the unique attempt before contacting Clover. Never charge again on an ambiguous result.
+    await supabaseRequest("parking_sessions", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ id: attemptId, payment_attempt_id: attemptId, location_code: GRANT_GARAGE.code, plate, plate_state: state, space_number: space, email: null, phone: null, notification_method: "none", parking_option: parking.code, option_label: parking.label, amount_cents: amountCents, starts_at: new Date().toISOString(), expires_at: parking.expiresAt, status: "pending" }) });
     const payment = await chargePayment(
       token,
       amountCents,
@@ -124,7 +132,9 @@ export async function POST(request: Request) {
       description
     );
 
-    return NextResponse.json(payment);
+    const updated = await supabaseRequest<{id: string}[]>(`parking_sessions?id=eq.${attemptId}&status=eq.pending`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "active", clover_payment_id: payment.paymentId, paid_at: new Date().toISOString() }) });
+    if (updated?.length !== 1) throw new Error("Parking activation unconfirmed");
+    return NextResponse.json({ ...payment, sessionId: attemptId });
 
   } catch {
     return NextResponse.json(
