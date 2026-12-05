@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { supabaseRequest } from "../../../lib/supabase-rest";
-
+import { sendSms } from "../../../lib/notifications";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,15 @@ function validSignature(header: string, rawBody: string, secret: string) {
   return actualBuffer.length === expectedBuffer.length && timingSafeEqual(actualBuffer, expectedBuffer);
 }
 
-type SessionMatch = { id: string };
+type SessionMatch = {
+  id: string;
+  status: string;
+  phone: string | null;
+  notification_method: "email" | "sms";
+  plate: string;
+  expires_at: string;
+  amount_cents: number;
+};
 type ExtensionMatch = { id: string; parking_session_id: string; new_expires_at: string };
 
 export async function POST(request: Request) {
@@ -39,7 +47,7 @@ export async function POST(request: Request) {
     // Normal self-pay transactions are checked first so existing parking checkout
     // continues to work even if the extension migration has not been applied yet.
     const sessions = await supabaseRequest<SessionMatch[]>(
-      `parking_sessions?clover_checkout_session_id=eq.${encodeURIComponent(checkoutSessionId)}&select=id&limit=1`,
+    `parking_sessions?clover_checkout_session_id=eq.${encodeURIComponent(checkoutSessionId)}&select=id,status,phone,notification_method,plate,expires_at,amount_cents&limit=1`,
     );
     console.info("Clover parking session lookup", { checkoutSessionSuffix: checkoutSessionId.slice(-6), matches: sessions.length });
     if (sessions[0]) {
@@ -53,6 +61,49 @@ export async function POST(request: Request) {
         body: JSON.stringify(update),
       });
       console.info("Clover parking session updated", { sessionId: sessions[0].id, status: update.status });
+      if (status === "APPROVED") {
+  try {
+    const claimed = await supabaseRequest<SessionMatch[]>(
+      `parking_sessions?id=eq.${sessions[0].id}&status=eq.active&notification_method=eq.sms&phone=not.is.null&confirmation_sms_sent_at=is.null&confirmation_sms_claimed_at=is.null`,
+      {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          confirmation_sms_claimed_at: new Date().toISOString(),
+        }),
+      }
+    );
+
+    const session = claimed?.[0];
+
+    if (session?.phone) {
+      const expires = new Date(session.expires_at).toLocaleString(
+        "en-US",
+        { timeZone: "America/New_York" }
+      );
+
+      await sendSms({
+        phone: session.phone,
+        message: `Express Parking: Payment confirmed. Grant Garage, 96 Orange Street. Plate: ${session.plate}. Paid: $${(session.amount_cents / 100).toFixed(2)}. Parking expires: ${expires} ET. Reply STOP to opt out.`,
+      });
+
+      await supabaseRequest(
+        `parking_sessions?id=eq.${session.id}`,
+        {
+          method: "PATCH",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({
+            confirmation_sms_sent_at: new Date().toISOString(),
+          }),
+        }
+      );
+
+      console.info("Parking confirmation SMS sent");
+    }
+  } catch (smsError) {
+    console.error("Parking confirmation SMS failed", smsError);
+  }
+}
       return NextResponse.json({ received: true });
     }
 
