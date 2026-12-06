@@ -14,7 +14,7 @@ const production = () => process.env.VERCEL_ENV === "production" &&
   process.env.CLOVER_MERCHANT_ID === "EVPBC6T7AFCR1";
 
 function authorized(request: Request) {
-  const secret = process.env.PARKING_REMINDER_SECRET;
+  const secret = process.env.CRON_SECRET || process.env.PARKING_REMINDER_SECRET;
   if (!secret || secret.length < 32) return false;
   const expected = Buffer.from("Bearer " + secret);
   const actual = Buffer.from(request.headers.get("authorization") || "");
@@ -52,16 +52,30 @@ const select = "&select=id,expires_at,email,phone,notification_method";
 
 export async function GET(request: Request) {
   if (!production() || !authorized(request)) return NextResponse.json({ error: "Unavailable" }, { status: 403 });
+  const sending = process.env.PARKING_REMINDER_LIVE_ENABLED === "true";
   try {
-    const rows = await supabaseRequest<Session[]>(dueFilter(new Date()) + select + "&order=expires_at.asc&limit=100");
-    let email = 0, sms = 0, skipped = 0;
+    const rows = await supabaseRequest<Session[]>(dueFilter(new Date()) + select + "&order=expires_at.asc&limit=20");
+    let email = 0, sms = 0, skipped = 0, accepted = 0, review = 0;
     for (const row of rows) {
-      if (!await permitted(row)) skipped++;
-      else if (row.notification_method === "email") email++;
-      else sms++;
+      if (!await permitted(row)) { skipped++; continue; }
+      if (row.notification_method === "email") email++; else sms++;
+      if (!sending) continue;
+      const claim = new Date().toISOString();
+      const expiryFilter = "&id=eq." + row.id + "&expires_at=eq." + encodeURIComponent(row.expires_at);
+      const claimed = await supabaseRequest<Session[]>(dueFilter(new Date()) + expiryFilter + select, { method:"PATCH", headers:{Prefer:"return=representation"},body:JSON.stringify({reminder_claimed_at:claim}) });
+      if (claimed.length !== 1) { skipped++; continue; }
+      try {
+        const current = await supabaseRequest<Session[]>("parking_sessions?id=eq."+row.id+"&status=eq.active&reminder_enabled=eq.true&reminder_opted_in_at=not.is.null&expires_at=eq."+encodeURIComponent(row.expires_at)+"&reminder_claimed_at=eq."+encodeURIComponent(claim)+select);
+        if(current.length!==1 || Date.parse(row.expires_at)<=Date.now() || !await permitted(current[0]) || current[0].notification_method!==row.notification_method || current[0].phone!==row.phone || current[0].email!==row.email) { skipped++; continue; }
+        const expiry = new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"short",timeStyle:"short"}).format(new Date(row.expires_at));
+        const link = "https://www.expresparking.com/pay/extend?session="+encodeURIComponent(row.id);
+        const message = "Express Parking & Mobility: Your Grant Garage parking expires "+expiry+" ET. Extend parking: "+link;
+        if(row.notification_method==="sms") await sendSms({phone:phoneNumber(row.phone)!,message:message+" . Reply STOP to opt out."});
+        else await sendReceiptEmail({to:row.email!,subject:"Express Parking expiration reminder",text:message,idempotencyKey:"parking-reminder-"+row.id+"-"+Date.parse(row.expires_at)});
+        await supabaseRequest("parking_sessions?id=eq."+row.id+"&expires_at=eq."+encodeURIComponent(row.expires_at)+"&reminder_claimed_at=eq."+encodeURIComponent(claim),{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({reminder_sent_at:new Date().toISOString()})});
+        accepted++;
+      } catch { review++; /* Never release a claim after uncertain provider delivery. */ }
     }
-    return NextResponse.json({ dryRun: true, leadMinutes, email, sms, skipped, capped: rows.length === 100 });
-  } catch { return NextResponse.json({ error: "Reminder dry run failed" }, { status: 503 }); }
+    return NextResponse.json({dryRun:!sending,leadMinutes,email,sms,skipped,accepted,review,capped:rows.length===20});
+  } catch {return NextResponse.json({error:"Reminder processing failed"},{status:503});}
 }
-
-// Sending remains disabled until a consent-preserving scheduler is verified.
