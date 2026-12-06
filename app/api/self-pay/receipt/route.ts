@@ -7,13 +7,13 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   if (process.env.VERCEL_ENV !== "preview" || process.env.SUPABASE_URL?.trim().replace(/\/+$/, "") !== "https://iyfljtotiezzemyyrmex.supabase.co" || process.env.CLOVER_MERCHANT_ID !== "4HQRX7ES4K2V1") return NextResponse.json({error:"Receipt testing unavailable."},{status:403});
   try {
-    const {sessionId, phone, consent, disclosureVersion, channel, email} = await request.json();
+    const {sessionId, phone, consent, disclosureVersion, channel, email, reminder} = await request.json();
     const base=process.env.NEXT_PUBLIC_APP_URL;
     if(!base || new URL(base).protocol!=="https:") return NextResponse.json({error:"Receipt URL unavailable."},{status:503});
     if(channel==="email"){
       if(typeof sessionId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)||typeof email!=="string"||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({error:"Valid email required."},{status:400});
       if(!process.env.RESEND_API_KEY||!process.env.FROM_EMAIL)return NextResponse.json({error:"Email unavailable."},{status:503});
-      const rows=await supabaseRequest<{id:string;amount_cents:number;expires_at:string;starts_at:string;plate:string;plate_state:string;space_number:string}[]>("parking_sessions?id=eq."+sessionId+"&status=eq.active&clover_payment_id=not.is.null&notification_method=eq.none&confirmation_sms_claimed_at=is.null&email=is.null&select=id,amount_cents,expires_at,starts_at,plate,plate_state,space_number",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({email:email.trim(),notification_method:"email"})});
+      const rows=await supabaseRequest<{id:string;amount_cents:number;expires_at:string;starts_at:string;plate:string;plate_state:string;space_number:string}[]>("parking_sessions?id=eq."+sessionId+"&status=eq.active&clover_payment_id=not.is.null&notification_method=eq.none&confirmation_sms_claimed_at=is.null&email=is.null&select=id,amount_cents,expires_at,starts_at,plate,plate_state,space_number",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({email:email.trim(),notification_method:"email",reminder_opted_in_at:reminder===true?new Date().toISOString():null})});
       if(rows?.length!==1)return NextResponse.json({error:"Email receipt unavailable or already requested."},{status:409});
       const row=rows[0];
       const link=new URL("/pay/confirmation?session="+encodeURIComponent(sessionId),base).href;
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     const row=rows[0];
     const expiry=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"short",timeStyle:"short"}).format(new Date(row.expires_at));
     await sendSms({phone,message:"Express Parking & Mobility TEST receipt: Grant Garage, $"+(row.amount_cents/100).toFixed(2)+" paid. Expires "+expiry+" ET. View parking or extend: "+new URL("/pay/confirmation?session="+encodeURIComponent(sessionId),base).href+" . Sandbox only. Reply STOP to opt out."});
-    await supabaseRequest("parking_sessions?id=eq."+sessionId,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({confirmation_sms_sent_at:new Date().toISOString()})});
+    await supabaseRequest("parking_sessions?id=eq."+sessionId,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({confirmation_sms_sent_at:new Date().toISOString(),phone:phone.replace(/\D/g,""),notification_method:"sms",reminder_opted_in_at:reminder===true?new Date().toISOString():null})});
     return NextResponse.json({success:true});
   } catch { return NextResponse.json({error:"Receipt delivery unconfirmed. Do not submit again."},{status:502}); }
 }
