@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
-type Session = { status: string; plate: string; plateState: string; spaceNumber: string; optionLabel: string; amountCents: number; startsAt: string; expiresAt: string; locationName: string; notificationMethod: "email" | "sms" };
+type Session = { status: string; plate: string; plateState: string; spaceNumber: string; optionLabel: string; amountCents: number; startsAt: string; expiresAt: string; locationName: string; notificationMethod: "email" | "sms" | "none" };
 
 const REMINDERS_ENABLED = process.env.NEXT_PUBLIC_PARKING_REMINDERS_ENABLED === "true";
 
@@ -49,11 +49,16 @@ export function ConfirmationStatus() {
           <div><dt>Expires</dt><dd>{format(session.expiresAt)}</dd></div>
           <div><dt>Parking purchased</dt><dd>{session.optionLabel}</dd></div>
           <div><dt>Payment</dt><dd className="paid-label">PAID · ${(session.amountCents / 100).toFixed(2)}</dd></div>
-          {REMINDERS_ENABLED ? <div><dt>Expiration reminder</dt><dd>{session.notificationMethod === "sms" ? "Text message" : "Email"}</dd></div> : null}
+          {REMINDERS_ENABLED && session.notificationMethod !== "none" ? <div><dt>Expiration reminder</dt><dd>{session.notificationMethod === "sms" ? "Text message" : "Email"}</dd></div> : null}
         </dl>
         <strong className="no-ticket">No ticket needs to be displayed.</strong>
         <p>Make sure your vehicle exits before the expiration time shown above.</p>
-        <a className="self-pay-submit" href={`/pay/extend?session=${sessionId}`}>Extend Parking</a>
+        <div style={{display:"grid",gap:12,marginTop:16}}>
+          <a className="self-pay-submit" href={`/pay/extend?session=${encodeURIComponent(sessionId || "")}`}>Extend Parking</a>
+          <a className="self-pay-submit" style={{background:"#166534",color:"#fff"}} href="/velor">Velor Car Care — We clean your car while you park</a>
+          <button className="self-pay-submit" type="button" style={{background:"#fff",color:"#222",border:"1px solid #ccc"}} onClick={() => window.print()}>Print or save confirmation</button>
+          <small>No further action required.</small>
+        </div>
       </div>}
   </section></main>;
 }
