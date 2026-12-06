@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     await recordWebSmsOptIn({phone,program:"express_parking",sourceForm:"parking",serviceReference:sessionId,disclosureVersion});
     const row=rows[0];
     const expiry=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"short",timeStyle:"short"}).format(new Date(row.expires_at));
-    await sendSms({phone,message:"Express Parking & Mobility TEST receipt: Grant Garage, $"+(row.amount_cents/100).toFixed(2)+" paid. Expires "+expiry+" ET. Sandbox only. Reply STOP to opt out."});
+    await sendSms({phone,message:"Express Parking & Mobility TEST receipt: Grant Garage, $"+(row.amount_cents/100).toFixed(2)+" paid. Expires "+expiry+" ET. View parking or extend: https://express-parking-web-git-feature-parking-d85bfd-express-parking.vercel.app/pay/confirmation?session="+encodeURIComponent(sessionId)+" . Sandbox only. Reply STOP to opt out."});
     await supabaseRequest("parking_sessions?id=eq."+sessionId,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({confirmation_sms_sent_at:new Date().toISOString()})});
     return NextResponse.json({success:true});
   } catch { return NextResponse.json({error:"Receipt delivery unconfirmed. Do not submit again."},{status:502}); }
