@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { hasParkingDatabase, supabaseRequest } from "../../../lib/supabase-rest";
 import { GRANT_GARAGE, normalizePlate, normalizeSpaceNumber, optionByCode } from "../../../lib/self-pay";
 import { velorService } from "../../../lib/velor-booking";
@@ -64,7 +65,7 @@ async function chargePayment(
 export async function POST(request: Request) {
   const checks = {
     production: process.env.VERCEL_ENV === "production",
-    enabled: process.env.CLOVER_IFRAME_LIVE_ENABLED === "true",
+    enabled: process.env.CLOVER_IFRAME_LIVE_ENABLED === "true" && process.env.CLOVER_REVERSAL_ENABLED === "true" && process.env.CLOVER_RECONCILIATION_READY === "true",
     exactOrigin: request.headers.get("origin") === LIVE_HOST && new URL(request.url).origin === LIVE_HOST,
     productionDatabase: process.env.SUPABASE_URL?.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/i, "") === "https://yhfypsgscynmgxlelvyf.supabase.co",
     productionMerchant: process.env.CLOVER_MERCHANT_ID === "EVPBC6T7AFCR1",
@@ -79,9 +80,11 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const { division, serviceCode, token, attemptId,
-      expectedAmountCents } = body;
+      expectedAmountCents, cancellationSecret, paymentMethod } = body;
 
     if (
+      typeof cancellationSecret !== "string" || !/^[a-f0-9]{64}$/i.test(cancellationSecret) ||
+      !["apple","card","google"].includes(paymentMethod) ||
       typeof token !== "string" ||
       !/^clv_[a-zA-Z0-9]+$/.test(token) ||
       typeof attemptId !== "string" ||
@@ -131,21 +134,18 @@ export async function POST(request: Request) {
     const space = normalizeSpaceNumber(String(body.spaceNumber || ""));
     const state = String(body.state || "").toUpperCase();
     if (plate.length < 2 || !space || !/^[A-Z]{2}$/.test(state)) return NextResponse.json({ error: "Invalid vehicle information." }, { status: 400 });
-    // Release gate must remain off until optional-contact migration, wallet cancellation,
-    // reconciliation, rate limiting, and parking/extension/Velor cutover tests are complete.
-    // Reserve the unique attempt before contacting Clover. Never charge again on an ambiguous result.
-    await supabaseRequest("parking_sessions", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ id: attemptId, payment_attempt_id: attemptId, location_code: GRANT_GARAGE.code, plate, plate_state: state, space_number: space, email: null, phone: null, notification_method: "none", parking_option: parking.code, option_label: parking.label, amount_cents: amountCents, starts_at: new Date().toISOString(), expires_at: parking.expiresAt, status: "pending" }) });
-    const payment = await chargePayment(
-      token,
-      amountCents,
-      attemptId,
-      clientIp,
-      description
-    );
-
-    const updated = await supabaseRequest<{id: string}[]>(`parking_sessions?id=eq.${attemptId}&status=eq.pending`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status: "active", clover_payment_id: payment.paymentId, paid_at: new Date().toISOString() }) });
-    if (updated?.length !== 1) throw new Error("Parking activation unconfirmed");
-    return NextResponse.json({ ...payment, sessionId: attemptId });
+    // Reservation and service creation are one transaction, before Clover dispatch.
+    const reserved = await supabaseRequest<boolean>("rpc/reserve_parking_iframe_attempt", {method:"POST",body:JSON.stringify({
+      p_id:attemptId,p_method:paymentMethod,p_hash:createHash("sha256").update(cancellationSecret).digest("hex"),
+      p_plate:plate,p_state:state,p_space:space,p_option:parking.code,p_label:parking.label,
+      p_amount:amountCents,p_expires:parking.expiresAt
+    })});
+    if (reserved !== true) return NextResponse.json({error:"Payment attempt already exists. Do not pay again."},{status:409});
+    const payment = await chargePayment(token,amountCents,attemptId,clientIp,description);
+    // Apple remains pending until the wallet receives success and finalizes.
+    const accepted = await supabaseRequest<boolean>("rpc/record_parking_iframe_charge",{method:"POST",body:JSON.stringify({p_id:attemptId,p_charge:payment.paymentId})});
+    if (accepted !== true) return NextResponse.json({error:"Payment requires reconciliation."},{status:409});
+    return NextResponse.json({...payment,status:"succeeded",sessionId:attemptId,requiresFinalization:paymentMethod==="apple"});
 
   } catch {
     return NextResponse.json(
