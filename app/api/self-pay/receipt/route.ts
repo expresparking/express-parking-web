@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { supabaseRequest } from "../../../lib/supabase-rest";
 import { sendReceiptEmail } from "../../../lib/email";
-import { sendSms } from "../../../lib/notifications";
+import { sendSms, SmsRequestError } from "../../../lib/notifications";
 import { recordWebSmsOptIn, PARKING_SMS_DISCLOSURE_VERSION } from "../../../lib/sms-consent";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   if (process.env.VERCEL_ENV !== "preview" || process.env.SUPABASE_URL?.trim().replace(/\/+$/, "") !== "https://iyfljtotiezzemyyrmex.supabase.co" || process.env.CLOVER_MERCHANT_ID !== "4HQRX7ES4K2V1") return NextResponse.json({error:"Receipt testing unavailable."},{status:403});
+  let stage = "validation";
+  let smsClaim: { sessionId: string; timestamp: string } | null = null;
   try {
     const {sessionId, phone, consent, disclosureVersion, channel, email, reminder} = await request.json();
     const base=process.env.NEXT_PUBLIC_APP_URL;
@@ -23,13 +25,34 @@ export async function POST(request: Request) {
     }
     if (typeof sessionId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId) || typeof phone !== "string" || !/^(?:1)?\d{10}$/.test(phone.replace(/\D/g,"")) || consent !== true || disclosureVersion !== PARKING_SMS_DISCLOSURE_VERSION) return NextResponse.json({error:"Valid mobile number and consent required."},{status:400});
     const filter = "parking_sessions?id=eq."+sessionId+"&status=eq.active&clover_payment_id=not.is.null&confirmation_sms_claimed_at=is.null&notification_method=eq.none";
-    const rows = await supabaseRequest<{id:string;amount_cents:number;expires_at:string}[]>(filter+"&select=id,amount_cents,expires_at",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({confirmation_sms_claimed_at:new Date().toISOString()})});
+    stage = "claim";
+    const claimTimestamp = new Date().toISOString();
+    const rows = await supabaseRequest<{id:string;amount_cents:number;expires_at:string}[]>(filter+"&select=id,amount_cents,expires_at",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({confirmation_sms_claimed_at:claimTimestamp})});
     if(rows?.length!==1) return NextResponse.json({error:"Receipt unavailable or already requested."},{status:409});
+    smsClaim = { sessionId, timestamp: claimTimestamp };
+    stage = "consent";
     await recordWebSmsOptIn({phone,program:"express_parking",sourceForm:"parking",serviceReference:sessionId,disclosureVersion});
     const row=rows[0];
     const expiry=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",dateStyle:"short",timeStyle:"short"}).format(new Date(row.expires_at));
+    stage = "provider";
     await sendSms({phone,message:"Express Parking & Mobility TEST receipt: Grant Garage, $"+(row.amount_cents/100).toFixed(2)+" paid. Expires "+expiry+" ET. View parking or extend: "+new URL("/pay/confirmation?session="+encodeURIComponent(sessionId),base).href+" . Sandbox only. Reply STOP to opt out."});
+    stage = "persist";
     await supabaseRequest("parking_sessions?id=eq."+sessionId,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({confirmation_sms_sent_at:new Date().toISOString(),phone:phone.replace(/\D/g,""),notification_method:"sms",reminder_opted_in_at:reminder===true?new Date().toISOString():null})});
     return NextResponse.json({success:true});
-  } catch { return NextResponse.json({error:"Receipt delivery unconfirmed. Do not submit again."},{status:502}); }
+  } catch (error) {
+    const providerError = error instanceof SmsRequestError ? error : null;
+    // No customer contact, credentials, or provider response bodies in logs.
+    console.error("Parking receipt failed", { stage, providerStatus: providerError?.httpStatus ?? null, providerCode: providerError?.providerCode ?? null, definitelyRejected: providerError?.definitelyRejected ?? false });
+    const safeToRelease = smsClaim && (stage === "consent" || (stage === "provider" && providerError?.definitelyRejected));
+    if (safeToRelease && smsClaim) {
+      try {
+        const released = await supabaseRequest<{id:string}[]>("parking_sessions?id=eq."+smsClaim.sessionId+"&confirmation_sms_claimed_at=eq."+encodeURIComponent(smsClaim.timestamp)+"&confirmation_sms_sent_at=is.null&notification_method=eq.none&select=id", {method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({confirmation_sms_claimed_at:null})});
+        if (released.length === 1) {
+          const message = providerError?.providerCode === 21610 ? "This number has opted out of text messages. Choose email instead." : "Text receipt could not be sent. You may choose email or try again.";
+          return NextResponse.json({error:message,retryable:true},{status:502});
+        }
+      } catch { console.error("Parking SMS claim release failed"); }
+    }
+    return NextResponse.json({error:"Receipt delivery unconfirmed. Do not submit again."},{status:502});
+  }
 }

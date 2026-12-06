@@ -28,7 +28,7 @@ export function ConfirmationStatus() {
       const response=await fetch("/api/self-pay/receipt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId,phone,email,channel,consent,reminder,disclosureVersion:"express-parking-sms-2026-11-07"})});
       const result=await response.json();
       setReceiptStatus(response.ok&&result.success?"Receipt submitted for delivery.":result.error||"Receipt unavailable.");
-      if(response.status===400)setReceiptLocked(false);
+      if(response.status===400||result.retryable===true)setReceiptLocked(false);
     } catch {setReceiptStatus("Receipt delivery unconfirmed. Do not submit again.");}
   }
   useEffect(() => {

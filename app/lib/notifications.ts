@@ -3,6 +3,13 @@ type SmsNotification = {
   message: string;
 };
 
+export class SmsRequestError extends Error {
+  constructor(public readonly httpStatus: number, public readonly providerCode: number | null, public readonly definitelyRejected: boolean) {
+    super("SMS provider request failed");
+    this.name = "SmsRequestError";
+  }
+}
+
 export async function sendSms({
   phone,
   message,
@@ -12,7 +19,7 @@ export async function sendSms({
   const serviceSid = process.env.TWILIO_MESSAGING_SERVICE_SID;
 
   if (!accountSid || !authToken || !serviceSid) {
-    throw new Error("Twilio configuration is missing.");
+    throw new SmsRequestError(503, null, true);
   }
 
   const digits = phone.replace(/\D/g, "");
@@ -24,7 +31,7 @@ export async function sendSms({
         : null;
 
   if (!to) {
-    throw new Error("Invalid US mobile number.");
+    throw new SmsRequestError(400, null, true);
   }
 
   const response = await fetch(
@@ -46,11 +53,11 @@ export async function sendSms({
   );
 
   const result = await response.json();
-
-  if (!response.ok || !result.sid) {
-    throw new Error(
-      `Twilio SMS request failed: ${result.code || response.status}`
-    );
+  if (!response.ok || typeof result.sid !== "string" || !result.sid) {
+    const code = typeof result.code === "number" ? result.code : null;
+    // A definitive HTTP rejection with no message SID can safely release a receipt claim.
+    // Network/5xx/invalid-response outcomes are ambiguous and must not be retried.
+    throw new SmsRequestError(response.status, code, !result.sid && [400, 401, 403, 404, 429].includes(response.status));
   }
 
   return result.sid;
