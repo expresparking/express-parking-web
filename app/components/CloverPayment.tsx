@@ -43,6 +43,7 @@ export default function CloverPayment({
   onTokenReady,
 }: Props) {
   const clover = useRef<CloverInstance | null>(null);
+  const cloverElements = useRef<ReturnType<CloverInstance["elements"]> | null>(null);
   const locked = useRef(false);
   const walletOpen = useRef(false);
   const [walletBusy, setWalletBusy] = useState(false);
@@ -77,14 +78,18 @@ export default function CloverPayment({
 
   function startAppleDiagnostic() {
     const instance = clover.current;
-    if (!appleTest || !instance || locked.current || walletOpen.current || appleOpen.current || appleMounted.current) return;
+    if (!appleTest) return;
+    if (!instance || !cloverElements.current) { setAppleResult("Clover is still loading. Please wait or reload."); return; }
+    if (locked.current) { setAppleResult("A payment has already been attempted. Do not pay again."); return; }
+    if (walletOpen.current || appleOpen.current) { setAppleResult("Another wallet session is open. Close it first."); return; }
+    if (appleMounted.current || appleUsed) { setAppleResult("This diagnostic has ended. Reload checkout for a fresh test."); return; }
     if (!instance.createApplePaymentRequest || !instance.updateApplePaymentStatus) { setAppleResult("Apple Pay SDK unavailable. No charge submitted."); return; }
     appleOpen.current = true;
     setWalletBusy(true);
     setAppleUsed(true);
     setAppleResult("");
     try {
-      const apple = instance.elements().create("PAYMENT_REQUEST_BUTTON_APPLE_PAY", {
+      const apple = cloverElements.current.create("PAYMENT_REQUEST_BUTTON_APPLE_PAY", {
         applePaymentRequest: instance.createApplePaymentRequest({ amount: amountCents, countryCode: "US", currencyCode: "USD" }),
         sessionIdentifier: merchantId,
       });
@@ -116,6 +121,7 @@ export default function CloverPayment({
       });
 
       const elements = instance.elements();
+      cloverElements.current = elements;
       const styles = {
         input: {
           fontSize: "16px",
@@ -241,10 +247,10 @@ export default function CloverPayment({
       <p>Total: ${(amountCents / 100).toFixed(2)}</p>
 
       {appleTest && <><p>Apple Pay sandbox diagnostic — no charge will be submitted.</p>
-      <button type="button" disabled={!ready || busy || walletBusy || locked.current || appleUsed} onClick={startAppleDiagnostic}>Test Apple Pay</button>
+      <button type="button" style={{display:"block",border:"1px solid #111827",borderRadius:8,background:"#111827",color:"#fff",padding:"12px 18px",minHeight:44,cursor:busy?"not-allowed":"pointer",fontWeight:600,marginBottom:8}} disabled={busy} onClick={startAppleDiagnostic}>Test Apple Pay (no charge)</button>
       <div id="clover-apple-pay" style={{width:"100%",minHeight:40,marginBottom:12,pointerEvents:appleOpen.current?"auto":"none"}} />
       {appleOpen.current && <button type="button" onClick={() => { try { clover.current?.updateApplePaymentStatus?.("failed"); } catch { /* no charge */ } appleOpen.current = false; setWalletBusy(false); setAppleResult("Diagnostic ended. No charge submitted."); }}>End Apple Pay test</button>}
-      {appleResult && <p role="status">{appleResult}</p>}</>}
+      {appleResult && <p role="status" style={{padding:10,background:"#f3f4f6",borderRadius:6}}>{appleResult}</p>}</>}
       <div id="clover-google-pay" style={{width:"100%",minHeight:40,marginBottom:12,pointerEvents:busy||locked.current||walletBusy?"none":"auto"}} />
       <p>Card number</p>
       <div id="clover-card-number" style={fieldStyle} />
