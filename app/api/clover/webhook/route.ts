@@ -120,10 +120,11 @@ export async function POST(request: Request) {
         headers: { Prefer: "return=minimal" },
         body: JSON.stringify({ status: "active", paid_at: paidAt, clover_payment_id: paymentId }),
       });
-      await supabaseRequest(`parking_sessions?id=eq.${extension.parking_session_id}`, {
+      const sandboxReminders = process.env.VERCEL_ENV === "preview" && process.env.SUPABASE_URL?.trim().replace(/\/+$/, "") === "https://iyfljtotiezzemyyrmex.supabase.co" && process.env.CLOVER_MERCHANT_ID === "4HQRX7ES4K2V1";
+      await supabaseRequest(`parking_sessions?id=eq.${extension.parking_session_id}${sandboxReminders ? "&expires_at=lt." + encodeURIComponent(extension.new_expires_at) : ""}`, {
         method: "PATCH",
         headers: { Prefer: "return=minimal" },
-        body: JSON.stringify({ expires_at: extension.new_expires_at, updated_at: paidAt, reminder_sent_at: null, expiration_notice_sent_at: null }),
+        body: JSON.stringify({ expires_at: extension.new_expires_at, updated_at: paidAt, reminder_sent_at: null, expiration_notice_sent_at: null, ...(sandboxReminders ? { reminder_claimed_at: null } : {}) }),
       });
     } else {
       await supabaseRequest(`parking_session_extensions?id=eq.${extension.id}`, {
