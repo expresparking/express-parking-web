@@ -21,6 +21,7 @@ type Props = {
   charge: (token: string, method: Method) => Promise<void>;
   // Must durably record cancellation and reconcile/void any charge even if still in flight.
   cancelApple: () => Promise<void>;
+  finalizeApple: () => Promise<void>;
   onSuccess: () => void;
 };
 
@@ -62,7 +63,10 @@ export default function CloverPayment(props: Props) {
       await latest.current.charge(token, method);
       if (method === "apple") {
         if (cancelled.current) return;
-        instance.current?.updateApplePaymentStatus("success");
+        if (!instance.current) throw new Error("Wallet unavailable");
+        instance.current.updateApplePaymentStatus("success");
+        await latest.current.finalizeApple();
+        if (cancelled.current) return;
         applePending.current = false;
       }
       latest.current.onSuccess();
