@@ -117,6 +117,7 @@ export default function CloverPayment({
           : "Unable to prepare payment. Please try again."
       );
     } finally {
+      setBusy(false);
       if (!submitted) {
         locked.current = false;
         setBusy(false);
@@ -125,7 +126,8 @@ export default function CloverPayment({
   }
 
   const fieldStyle = {
-    minHeight: 44,
+    height: 48,
+    overflow: "hidden",
     border: "1px solid #d1d5db",
     borderRadius: 8,
     padding: 8,
@@ -164,7 +166,7 @@ export default function CloverPayment({
       <button
         type="button"
         className="self-pay-submit"
-        disabled={!ready || busy}
+        disabled={!ready || busy || locked.current}
         onClick={submitPayment}
       >
         {busy
