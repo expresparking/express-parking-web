@@ -13,6 +13,21 @@ export function ConfirmationStatus() {
   const [session, setSession] = useState<Session | null>(null);
   const [failed, setFailed] = useState(false);
 
+  const [phone,setPhone]=useState("");
+  const [consent,setConsent]=useState(false);
+  const [receiptStatus,setReceiptStatus]=useState("");
+  const [receiptLocked,setReceiptLocked]=useState(false);
+  async function sendReceipt(){
+    if(receiptLocked||!consent||!sessionId)return;
+    setReceiptLocked(true);
+    setReceiptStatus("Requesting text receipt...");
+    try {
+      const response=await fetch("/api/self-pay/receipt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId,phone,consent,disclosureVersion:"express-parking-sms-2026-11-07"})});
+      const result=await response.json();
+      setReceiptStatus(response.ok&&result.success?"Text receipt submitted for delivery.":result.error||"Receipt unavailable.");
+      if(response.status===400)setReceiptLocked(false);
+    } catch {setReceiptStatus("Receipt delivery unconfirmed. Do not submit again.");}
+  }
   useEffect(() => {
     if (!sessionId) { setFailed(true); return; }
     let attempts = 0;
@@ -57,6 +72,13 @@ export function ConfirmationStatus() {
           <a className="self-pay-submit" href={`/pay/extend?session=${encodeURIComponent(sessionId || "")}`}>Extend Parking</a>
           <a className="self-pay-submit" style={{background:"#166534",color:"#fff"}} href="/velor">Velor Car Care — We clean your car while you park</a>
           <button className="self-pay-submit" type="button" style={{background:"#fff",color:"#222",border:"1px solid #ccc"}} onClick={() => window.print()}>Print or save confirmation</button>
+          {process.env.NEXT_PUBLIC_VERCEL_ENV==="preview" && <section style={{border:"1px solid #ccc",borderRadius:8,padding:12,textAlign:"left"}}>
+            <h2>Get Receipt (Optional)</h2>
+            <label>Mobile number<input type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} disabled={receiptLocked}/></label>
+            <label style={{display:"flex",gap:8,alignItems:"flex-start"}}><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} disabled={receiptLocked}/><small>I agree to receive parking-related text messages from Express Parking &amp; Mobility, including parking expiration and extension reminders. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for assistance. Consent is not required to purchase parking. Privacy Policy | SMS Terms.</small></label>
+            <button type="button" className="self-pay-submit" disabled={!consent||!phone||receiptLocked} onClick={sendReceipt}>Text receipt</button>
+            <p role="status">{receiptStatus}</p>
+          </section>}
           <small>No further action required.</small>
         </div>
       </div>}
