@@ -62,7 +62,7 @@ async function chargePayment(
 export async function POST(request: Request) {
   const checks = {
     preview: process.env.VERCEL_ENV === "preview",
-    sandboxDatabase: process.env.SUPABASE_URL?.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/i, "") === "https://iyfljtotiezzemeyyrmex.supabase.co",
+    sandboxDatabase: process.env.SUPABASE_URL?.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/i, "") === "https://iyfljtotiezzemyyrmex.supabase.co",
     sandboxMerchant: process.env.CLOVER_MERCHANT_ID === "4HQRX7ES4K2V1",
     databaseConfigured: hasParkingDatabase(),
   };
