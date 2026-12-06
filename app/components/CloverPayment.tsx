@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 
 type CloverElement = {
   mount: (selector: string) => void;
+  addEventListener: (event: string, callback: (data: unknown) => void) => void;
 };
 
 type CloverInstance = {
@@ -41,6 +42,8 @@ export default function CloverPayment({
 }: Props) {
   const clover = useRef<CloverInstance | null>(null);
   const locked = useRef(false);
+  const walletOpen = useRef(false);
+  const [walletBusy, setWalletBusy] = useState(false);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -86,13 +89,51 @@ export default function CloverPayment({
 
       clover.current = instance;
       setReady(true);
+      try {
+        const google = elements.create("PAYMENT_REQUEST_BUTTON", {
+          paymentReqData: { total: { label: "Express Parking", amount: amountCents }, options: { button: { buttonType: "short" } } },
+        });
+        google.addEventListener("paymentMethodStart", () => {
+          walletOpen.current = true;
+          setWalletBusy(true);
+        });
+        google.addEventListener("paymentMethodEnd", () => {
+          walletOpen.current = false;
+          setWalletBusy(false);
+        });
+        google.addEventListener("paymentMethod", (data) => {
+          void submitWallet(data);
+        });
+        google.mount("#clover-google-pay");
+      } catch {
+        // Card checkout remains available on unsupported devices.
+      }
     } catch {
       setError("Unable to initialize secure payment.");
     }
   }
 
+  async function submitWallet(data: unknown) {
+    if (locked.current) return;
+    const result = data as { token?: string; errors?: unknown } | null;
+    if (result?.errors || typeof result?.token !== "string" || !/^clv_[a-zA-Z0-9]+$/.test(result.token)) {
+      setError("Wallet payment could not be prepared. No charge was submitted.");
+      return;
+    }
+    locked.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await onTokenReady(result.token);
+    } catch {
+      setError("Payment status could not be confirmed. Do not pay again until verified.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submitPayment() {
-    if (!clover.current || locked.current) return;
+    if (!clover.current || locked.current || walletOpen.current) return;
 
     locked.current = true;
     setBusy(true);
@@ -149,6 +190,7 @@ export default function CloverPayment({
 
       <p>Total: ${(amountCents / 100).toFixed(2)}</p>
 
+      <div id="clover-google-pay" style={{width:"100%",minHeight:40,marginBottom:12,pointerEvents:busy||locked.current?"none":"auto"}} />
       <p>Card number</p>
       <div id="clover-card-number" style={fieldStyle} />
 
@@ -166,7 +208,7 @@ export default function CloverPayment({
       <button
         type="button"
         className="self-pay-submit"
-        disabled={!ready || busy || locked.current}
+        disabled={!ready || busy || walletBusy || locked.current}
         onClick={submitPayment}
       >
         {busy
