@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import CloverPayment from "../../components/CloverPayment";
+const IFRAME = process.env.NEXT_PUBLIC_CLOVER_IFRAME_ENABLED === "true" && Boolean(process.env.NEXT_PUBLIC_CLOVER_IFRAME_PUBLIC_KEY);
 import { GRANT_GARAGE, getParkingOptions, normalizePhone, normalizePlate, normalizeSpaceNumber } from "../../lib/self-pay";
 
 const STATES = ["CT", "NY", "MA", "NJ", "RI", "PA", "ME", "NH", "VT", "DE", "MD", "VA", "DC", "Other"];
@@ -20,6 +22,7 @@ export function SelfPayForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const options = mounted ? getParkingOptions() : [];
+  const [checkout,setCheckout] = useState<{attemptId:string;cancellationSecret:string;plate:string;state:string;spaceNumber:string;serviceCode:string;amountCents:number}|null>(null);
 
   useEffect(() => setMounted(true), []);
 
@@ -29,12 +32,19 @@ export function SelfPayForm() {
     const cleanPlate = normalizePlate(plate);
     const cleanSpaceNumber = normalizeSpaceNumber(spaceNumber);
     const cleanPhone = normalizePhone(phone);
-    if (cleanPlate.length < 2 || !cleanSpaceNumber || !selected || !email) {
+    if (cleanPlate.length < 2 || !cleanSpaceNumber || !selected || (!IFRAME && !email)) {
       setError("Enter your license plate, state, space number, email, and parking option.");
       return;
     }
-    if (notificationMethod === "sms" && cleanPhone.length < 10) {
+    if (!IFRAME && notificationMethod === "sms" && cleanPhone.length < 10) {
       setError("Enter a valid mobile number for text reminders.");
+      return;
+    }
+    if (IFRAME) {
+      const choice=options.find(o=>o.code===selected);
+      if(!choice || !/^[A-Z]{2}$/.test(state)) {setError("Select a valid parking option and state.");return;}
+      const secret=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join("");
+      setCheckout({attemptId:crypto.randomUUID(),cancellationSecret:secret,plate:cleanPlate,state,spaceNumber:cleanSpaceNumber,serviceCode:choice.code,amountCents:choice.amountCents});
       return;
     }
     setLoading(true);
@@ -62,7 +72,25 @@ export function SelfPayForm() {
           <p><strong>{GRANT_GARAGE.name}</strong><br />{GRANT_GARAGE.address}</p>
         </div>
 
-        {!mounted ? <div className="self-pay-notice">Checking today&apos;s parking options…</div> : options.length === 0 ? (
+        {checkout ? <CloverPayment key={checkout.attemptId} publicKey={process.env.NEXT_PUBLIC_CLOVER_IFRAME_PUBLIC_KEY || ""} merchantId="EVPBC6T7AFCR1" environment="production" amountCents={checkout.amountCents}
+          charge={async(token,paymentMethod)=>{
+            const response=await fetch("/api/payments/charge",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...checkout,division:"parking",token,paymentMethod,expectedAmountCents:checkout.amountCents})});
+            const result=await response.json();if(!response.ok||result.status!=="succeeded"||result.sessionId!==checkout.attemptId)throw new Error("Payment unconfirmed");
+          }}
+          finalizeApple={async()=>{
+            const response=await fetch("/api/payments/finalize",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({paymentAttemptId:checkout.attemptId,cancellationSecret:checkout.cancellationSecret})});
+            const result=await response.json();if(!response.ok||result.success!==true)throw new Error("Finalization unconfirmed");
+          }}
+          cancelApple={async()=>{
+            for(let i=0;i<5;i++){
+              const response=await fetch("/api/payments/reverse",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({paymentAttemptId:checkout.attemptId,cancellationSecret:checkout.cancellationSecret}),keepalive:true});
+              if(response.ok&&response.status!==202)return;
+              if(![202,403,409].includes(response.status))throw new Error("Cancellation unconfirmed");
+              await new Promise(resolve=>setTimeout(resolve,1000));
+            }
+            throw new Error("Cancellation pending reconciliation");
+          }}
+          onSuccess={()=>window.location.assign("/pay/confirmation?session="+encodeURIComponent(checkout.attemptId))}/>: !mounted ? <div className="self-pay-notice">Checking today&apos;s parking options…</div> : options.length === 0 ? (
           <div className="self-pay-closed" role="status">
             <strong>Self-pay is currently closed</strong>
             <p>Grant Garage opens Monday–Saturday at 6:00 AM. Sunday is closed.</p>
@@ -84,10 +112,10 @@ export function SelfPayForm() {
               <label>Parking space number
                 <input value={spaceNumber} onChange={(event) => setSpaceNumber(normalizeSpaceNumber(event.target.value))} autoCapitalize="characters" autoCorrect="off" inputMode="text" placeholder="Example: 125" maxLength={8} required />
               </label>
-              <label>Email for receipt
+              {!IFRAME && <label>Email for receipt
                 <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder="you@example.com" required />
-              </label>
-              {REMINDERS_ENABLED ? (
+              </label>}
+              {!IFRAME && REMINDERS_ENABLED ? (
                 <>
                   <div className="self-pay-reminder-choice">
                     <span>Expiration reminder</span>
@@ -128,7 +156,7 @@ export function SelfPayForm() {
               <span>I confirm my plate and parking space are correct and agree to exit by the time shown after payment.</span>
             </label>
             {error ? <p className="self-pay-error" role="alert">{error}</p> : null}
-            <button className="self-pay-submit" type="submit" disabled={loading}>{loading ? "Opening secure checkout…" : "Pay securely with Clover"}</button>
+            <button className="self-pay-submit" type="submit" disabled={loading}>{loading ? "Opening secure checkout…" : IFRAME ? "Continue to secure payment" : "Pay securely with Clover"}</button>
             <p className="self-pay-secure">Secure card and mobile payment provided by Clover. No ticket needs to be displayed.</p>
           </form>
         )}
