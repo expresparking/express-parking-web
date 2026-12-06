@@ -52,6 +52,7 @@ export default function CloverPayment({
   const [appleResult, setAppleResult] = useState("");
   const appleOpen = useRef(false);
   const appleMounted = useRef(false);
+  const [appleUsed, setAppleUsed] = useState(false);
   // Token-only sandbox check. Never forward an Apple token to the charge endpoint.
   const appleTest = process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" &&
     process.env.NEXT_PUBLIC_CLOVER_APPLE_PAY_TEST === "true" && merchantId === "4HQRX7ES4K2V1";
@@ -74,6 +75,28 @@ export default function CloverPayment({
     return () => { window.removeEventListener("paymentMethod", onMethod); window.removeEventListener("paymentMethodEnd", onEnd); };
   }, [appleTest]);
 
+  function startAppleDiagnostic() {
+    const instance = clover.current;
+    if (!appleTest || !instance || locked.current || walletOpen.current || appleOpen.current || appleMounted.current) return;
+    if (!instance.createApplePaymentRequest || !instance.updateApplePaymentStatus) { setAppleResult("Apple Pay SDK unavailable. No charge submitted."); return; }
+    appleOpen.current = true;
+    setWalletBusy(true);
+    setAppleUsed(true);
+    setAppleResult("");
+    try {
+      const apple = instance.elements().create("PAYMENT_REQUEST_BUTTON_APPLE_PAY", {
+        applePaymentRequest: instance.createApplePaymentRequest({ amount: amountCents, countryCode: "US", currencyCode: "USD" }),
+        sessionIdentifier: merchantId,
+      });
+      apple.mount("#clover-apple-pay");
+      appleMounted.current = true;
+    } catch {
+      appleOpen.current = false;
+      setWalletBusy(false);
+      setAppleResult("Apple Pay unavailable on this device or domain. No charge submitted.");
+    }
+  }
+
   function initialize() {
     if (clover.current) return;
 
@@ -93,23 +116,6 @@ export default function CloverPayment({
       });
 
       const elements = instance.elements();
-      if (appleTest) {
-        clover.current = instance;
-        setReady(true);
-        if (!instance.createApplePaymentRequest || !instance.updateApplePaymentStatus) { setAppleResult("Apple Pay SDK unavailable. No charge submitted."); return; }
-        try {
-          const apple = elements.create("PAYMENT_REQUEST_BUTTON_APPLE_PAY", {
-            applePaymentRequest: instance.createApplePaymentRequest({ amount: amountCents, countryCode: "US", currencyCode: "USD" }),
-            sessionIdentifier: merchantId,
-          });
-          apple.mount("#clover-apple-pay");
-          appleMounted.current = true;
-          appleOpen.current = true;
-        } catch { setAppleResult("Apple Pay unavailable on this device or domain. No charge submitted."); }
-        return;
-      }
-
-
       const styles = {
         input: {
           fontSize: "16px",
@@ -136,10 +142,12 @@ export default function CloverPayment({
           paymentReqData: { total: { label: "Express Parking", amount: amountCents }, options: { button: { buttonType: "short" } } },
         });
         google.addEventListener("paymentMethodStart", () => {
+          if (appleOpen.current || locked.current) return;
           walletOpen.current = true;
           setWalletBusy(true);
         });
         google.addEventListener("paymentMethodEnd", () => {
+          if (appleOpen.current) return;
           walletOpen.current = false;
           setWalletBusy(false);
         });
@@ -156,7 +164,7 @@ export default function CloverPayment({
   }
 
   async function submitWallet(data: unknown) {
-    if (appleTest || locked.current || appleOpen.current) return;
+    if (locked.current || appleOpen.current) return;
     const result = data as { token?: string; errors?: unknown } | null;
     if (result?.errors || typeof result?.token !== "string" || !/^clv_[a-zA-Z0-9]+$/.test(result.token)) {
       setError("Wallet payment could not be prepared. No charge was submitted.");
@@ -175,7 +183,7 @@ export default function CloverPayment({
   }
 
   async function submitPayment() {
-    if (appleTest || !clover.current || locked.current || walletOpen.current || appleOpen.current) return;
+    if (!clover.current || locked.current || walletOpen.current || appleOpen.current) return;
 
     locked.current = true;
     setBusy(true);
@@ -233,9 +241,11 @@ export default function CloverPayment({
       <p>Total: ${(amountCents / 100).toFixed(2)}</p>
 
       {appleTest && <><p>Apple Pay sandbox diagnostic — no charge will be submitted.</p>
-      <div id="clover-apple-pay" style={{width:"100%",minHeight:40,marginBottom:12}} />
-      {appleResult && <p role="status">{appleResult}</p>}{error && <p role="alert">{error}</p>}</>}
-      {!appleTest && <><div id="clover-google-pay" style={{width:"100%",minHeight:40,marginBottom:12,pointerEvents:busy||locked.current||walletBusy?"none":"auto"}} />
+      <button type="button" disabled={!ready || busy || walletBusy || locked.current || appleUsed} onClick={startAppleDiagnostic}>Test Apple Pay</button>
+      <div id="clover-apple-pay" style={{width:"100%",minHeight:40,marginBottom:12,pointerEvents:appleOpen.current?"auto":"none"}} />
+      {appleOpen.current && <button type="button" onClick={() => { try { clover.current?.updateApplePaymentStatus?.("failed"); } catch { /* no charge */ } appleOpen.current = false; setWalletBusy(false); setAppleResult("Diagnostic ended. No charge submitted."); }}>End Apple Pay test</button>}
+      {appleResult && <p role="status">{appleResult}</p>}</>}
+      <div id="clover-google-pay" style={{width:"100%",minHeight:40,marginBottom:12,pointerEvents:busy||locked.current||walletBusy?"none":"auto"}} />
       <p>Card number</p>
       <div id="clover-card-number" style={fieldStyle} />
 
@@ -261,7 +271,6 @@ export default function CloverPayment({
           : `Pay $${(amountCents / 100).toFixed(2)}`}
       </button>
 
-      </>}
       <p>Secure payment powered by Clover</p>
     </section>
   );
