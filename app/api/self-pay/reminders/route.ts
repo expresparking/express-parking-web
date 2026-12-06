@@ -53,7 +53,7 @@ const select = "&select=id,expires_at,email,phone,notification_method";
 
 export async function GET(request: Request) {
   if (!production() || !authorized(request)) {
-    console.warn("Parking reminder authorization rejected", { productionEnvironment: process.env.VERCEL_ENV === "production", databaseMatches: process.env.SUPABASE_URL?.trim().replace(/\\/+$/, "") === "https://yhfypsgscynmgxlelvyf.supabase.co", merchantMatches: process.env.CLOVER_MERCHANT_ID === "EVPBC6T7AFCR1", credentialMatches: authorized(request) });
+    console.warn("Parking reminder authorization rejected", { productionEnvironment: process.env.VERCEL_ENV === "production", databaseMatches: process.env.SUPABASE_URL?.trim().replace(/\/+$/, "") === "https://yhfypsgscynmgxlelvyf.supabase.co", merchantMatches: process.env.CLOVER_MERCHANT_ID === "EVPBC6T7AFCR1", credentialMatches: authorized(request) });
     return NextResponse.json({ error: "Unavailable" }, { status: 403 });
   }
   const sending = process.env.PARKING_REMINDER_LIVE_ENABLED === "true";
