@@ -17,6 +17,7 @@ export function ConfirmationStatus() {
   const [email,setEmail]=useState("");
   const [channel,setChannel]=useState<"sms"|"email">("sms");
   const [consent,setConsent]=useState(false);
+  const [reminder,setReminder]=useState(false);
   const [receiptStatus,setReceiptStatus]=useState("");
   const [receiptLocked,setReceiptLocked]=useState(false);
   async function sendReceipt(){
@@ -24,7 +25,7 @@ export function ConfirmationStatus() {
     setReceiptLocked(true);
     setReceiptStatus("Requesting receipt...");
     try {
-      const response=await fetch("/api/self-pay/receipt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId,phone,email,channel,consent,disclosureVersion:"express-parking-sms-2026-11-07"})});
+      const response=await fetch("/api/self-pay/receipt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sessionId,phone,email,channel,consent,reminder,disclosureVersion:"express-parking-sms-2026-11-07"})});
       const result=await response.json();
       setReceiptStatus(response.ok&&result.success?"Receipt submitted for delivery.":result.error||"Receipt unavailable.");
       if(response.status===400)setReceiptLocked(false);
@@ -80,6 +81,7 @@ export function ConfirmationStatus() {
             {channel==="email"?<label style={{display:"grid",gap:6,marginBottom:12}}>Email address<input style={{width:"100%",boxSizing:"border-box",padding:12,border:"1px solid #ccc",borderRadius:8,fontSize:16}} type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} disabled={receiptLocked}/></label>:<>
             <label style={{display:"grid",gap:6,marginBottom:12}}>Mobile number<input style={{width:"100%",boxSizing:"border-box",padding:12,border:"1px solid #ccc",borderRadius:8,fontSize:16}} type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} disabled={receiptLocked}/></label>
             <label style={{display:"flex",gap:8,alignItems:"flex-start"}}><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} disabled={receiptLocked}/><small>I agree to receive parking-related text messages from Express Parking &amp; Mobility, including parking expiration and extension reminders. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for assistance. Consent is not required to purchase parking. Privacy Policy | SMS Terms.</small></label></>}
+            <label style={{display:"flex",gap:8,margin:"12px 0",alignItems:"flex-start"}}><input type="checkbox" checked={reminder} onChange={e=>setReminder(e.target.checked)} disabled={receiptLocked}/><small>Also send me a reminder before my parking expires.</small></label>
             <button type="button" className="self-pay-submit" disabled={receiptLocked||(channel==="sms"?(!consent||!phone):!email)} onClick={sendReceipt}>{channel==="sms"?"Text receipt":"Email receipt"}</button>
             <p role="status">{receiptStatus}</p>
           </section>}
