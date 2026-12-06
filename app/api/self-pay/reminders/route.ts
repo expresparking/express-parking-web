@@ -14,11 +14,12 @@ const production = () => process.env.VERCEL_ENV === "production" &&
   process.env.CLOVER_MERCHANT_ID === "EVPBC6T7AFCR1";
 
 function authorized(request: Request) {
-  const secret = process.env.CRON_SECRET || process.env.PARKING_REMINDER_SECRET;
-  if (!secret || secret.length < 32) return false;
-  const expected = Buffer.from("Bearer " + secret);
   const actual = Buffer.from(request.headers.get("authorization") || "");
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
+  return [process.env.CRON_SECRET, process.env.PARKING_SUPABASE_CRON_SECRET].some(secret => {
+    if (!secret || secret.length < 32) return false;
+    const expected = Buffer.from("Bearer " + secret);
+    return actual.length === expected.length && timingSafeEqual(actual, expected);
+  });
 }
 
 type Session = { id: string; expires_at: string; email: string | null; phone: string | null; notification_method: string };
