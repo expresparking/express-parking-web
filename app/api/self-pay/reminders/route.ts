@@ -56,6 +56,23 @@ export async function GET(request: Request) {
     console.warn("Parking reminder authorization rejected", { productionEnvironment: process.env.VERCEL_ENV === "production", databaseMatches: process.env.SUPABASE_URL?.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/i, "") === "https://yhfypsgscynmgxlelvyf.supabase.co", merchantMatches: process.env.CLOVER_MERCHANT_ID === "EVPBC6T7AFCR1", credentialMatches: authorized(request) });
     return NextResponse.json({ error: "Unavailable" }, { status: 403 });
   }
+  if (new URL(request.url).searchParams.get("check") === "providers") {
+    const sid = process.env.TWILIO_ACCOUNT_SID;
+    const token = process.env.TWILIO_AUTH_TOKEN;
+    const service = process.env.TWILIO_MESSAGING_SERVICE_SID;
+    const key = process.env.RESEND_API_KEY;
+    const from = process.env.FROM_EMAIL;
+    const check = async (url: string, auth: string) => {
+      try { const res = await fetch(url, { headers: { Authorization: auth }, cache: "no-store", signal: AbortSignal.timeout(8000) }); return res.status; } catch { return null; }
+    };
+    const auth = "Basic " + Buffer.from(sid + ":" + token).toString("base64");
+    const [twilioService, twilioSenders, resendDomains] = await Promise.all([
+      sid && token && service ? check("https://messaging.twilio.com/v1/Services/" + encodeURIComponent(service), auth) : null,
+      sid && token && service ? check("https://messaging.twilio.com/v1/Services/" + encodeURIComponent(service) + "/PhoneNumbers", auth) : null,
+      key ? check("https://api.resend.com/domains", "Bearer " + key) : null
+    ]);
+    return NextResponse.json({ readOnly: true, twilioConfigured: Boolean(sid && token && service), twilioService, twilioSenders, emailConfigured: Boolean(key && from), resendDomains });
+  }
   const sending = process.env.PARKING_REMINDER_LIVE_ENABLED === "true";
   try {
     const rows = await supabaseRequest<Session[]>(dueFilter(new Date()) + select + "&order=expires_at.asc&limit=20");
