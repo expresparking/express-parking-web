@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
-type Session = { status: string; plate: string; plateState: string; spaceNumber: string; optionLabel: string; amountCents: number; startsAt: string; expiresAt: string; locationName: string; notificationMethod: "email" | "sms" | "none" };
+type Session = { status: string; plate: string; plateState: string; spaceNumber: string; optionLabel: string; amountCents: number; startsAt: string; expiresAt: string; locationName: string; notificationMethod: "email" | "sms" | "none"; smsReceiptAvailable?: boolean };
 
 const REMINDERS_ENABLED = process.env.NEXT_PUBLIC_PARKING_REMINDERS_ENABLED === "true";
 
@@ -75,9 +75,9 @@ export function ConfirmationStatus() {
           <a className="self-pay-submit" href={`/pay/extend?session=${encodeURIComponent(sessionId || "")}`}>Extend Parking</a>
           <a className="self-pay-submit" style={{background:"#166534",color:"#fff"}} href="/velor">Velor Car Care — We clean your car while you park</a>
           <button className="self-pay-submit" type="button" style={{background:"#fff",color:"#222",border:"1px solid #ccc"}} onClick={() => window.print()}>Print or save confirmation</button>
-          {process.env.NEXT_PUBLIC_PARKING_RECEIPTS_LIVE_ENABLED==="true" && session.notificationMethod==="none" && <section style={{border:"1px solid #ccc",borderRadius:8,padding:12,textAlign:"left"}}>
+          {process.env.NEXT_PUBLIC_PARKING_RECEIPTS_LIVE_ENABLED==="true" && session.smsReceiptAvailable===true && <section style={{border:"1px solid #ccc",borderRadius:8,padding:12,textAlign:"left"}}>
             <h2>Get Receipt (Optional)</h2>
-            <div role="group" aria-label="Receipt method" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,margin:"12px 0"}}>{(["sms","email"] as const).map(method=><button key={method} type="button" aria-pressed={channel===method} disabled={receiptLocked} onClick={()=>setChannel(method)} style={{padding:12,border:"1px solid "+(channel===method?"#c2410c":"#ccc"),borderRadius:8,background:channel===method?"#fff0e5":"#fff",color:"#222",fontWeight:600}}>{method==="sms"?"Text (SMS)":"Email"}</button>)}</div>
+            <div role="group" aria-label="Receipt method" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,margin:"12px 0"}}>{(process.env.NEXT_PUBLIC_PARKING_EMAIL_RECEIPTS_LIVE_ENABLED==="true" && session.notificationMethod==="none" ? (["sms","email"] as const) : (["sms"] as const)).map(method=><button key={method} type="button" aria-pressed={channel===method} disabled={receiptLocked} onClick={()=>setChannel(method)} style={{padding:12,border:"1px solid "+(channel===method?"#c2410c":"#ccc"),borderRadius:8,background:channel===method?"#fff0e5":"#fff",color:"#222",fontWeight:600}}>{method==="sms"?"Text (SMS)":"Email"}</button>)}</div>
             {channel==="email"?<label style={{display:"grid",gap:6,marginBottom:12}}>Email address<input style={{width:"100%",boxSizing:"border-box",padding:12,border:"1px solid #ccc",borderRadius:8,fontSize:16}} type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} disabled={receiptLocked}/></label>:<>
             <label style={{display:"grid",gap:6,marginBottom:12}}>Mobile number<input style={{width:"100%",boxSizing:"border-box",padding:12,border:"1px solid #ccc",borderRadius:8,fontSize:16}} type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} disabled={receiptLocked}/></label>
             <label style={{display:"flex",gap:8,alignItems:"flex-start"}}><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} disabled={receiptLocked}/><small>I agree to receive parking-related text messages from Express Parking &amp; Mobility, including parking expiration and extension reminders. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for assistance. Consent is not required to purchase parking. Privacy Policy | SMS Terms.</small></label></>}
