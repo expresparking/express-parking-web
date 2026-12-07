@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { hasParkingDatabase, supabaseRequest } from "../../../lib/supabase-rest";
-import { GRANT_GARAGE, normalizePlate, normalizeSpaceNumber, optionByCode } from "../../../lib/self-pay";
+import { GRANT_GARAGE, normalizePlate, normalizeSpaceNumber, optionByCode, extensionOptionByCode } from "../../../lib/self-pay";
 import { velorService } from "../../../lib/velor-booking";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -94,6 +94,24 @@ export async function POST(request: Request) {
         { error: "Invalid payment request." },
         { status: 400 }
       );
+    }
+
+    if (division === "extension") {
+      if (process.env.CLOVER_EXTENSION_LIVE_ENABLED !== "true") return NextResponse.json({error:"Extension payment unavailable."},{status:503});
+      const parent = body.sessionId;
+      if (typeof parent !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(parent)) return NextResponse.json({error:"Invalid parking session."},{status:400});
+      const rows = await supabaseRequest<{expires_at:string;status:string;location_code:string;clover_payment_id:string|null}[]>("parking_sessions?id=eq."+parent+"&select=expires_at,status,location_code,clover_payment_id&limit=1");
+      const session=rows[0];
+      const extension=session?.status==="active"&&session.location_code===GRANT_GARAGE.code&&session.clover_payment_id ? extensionOptionByCode(serviceCode,session.expires_at,new Date()) : null;
+      if (!extension||extension.amountCents!==expectedAmountCents) return NextResponse.json({error:"Extension price or availability changed."},{status:400});
+      const ip=request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+      if(!ip)return NextResponse.json({error:"Payment connection unavailable."},{status:400});
+      const reserved=await supabaseRequest<boolean>("rpc/reserve_iframe_extension",{method:"POST",body:JSON.stringify({p_id:attemptId,p_parent:parent,p_method:paymentMethod,p_hash:createHash("sha256").update(cancellationSecret).digest("hex"),p_option:extension.code,p_label:extension.label,p_amount:extension.amountCents,p_previous:session.expires_at,p_new:extension.expiresAt})});
+      if(reserved!==true)return NextResponse.json({error:"Extension already pending or parking changed. Do not pay again."},{status:409});
+      const payment=await chargePayment(token,extension.amountCents,attemptId,ip,"Express Parking - Extend "+extension.label);
+      const accepted=await supabaseRequest<boolean>("rpc/record_iframe_extension_charge",{method:"POST",body:JSON.stringify({p_id:attemptId,p_charge:payment.paymentId})});
+      if(accepted!==true)return NextResponse.json({error:"Payment requires reconciliation."},{status:409});
+      return NextResponse.json({...payment,status:"succeeded",sessionId:parent,extensionId:attemptId,requiresFinalization:paymentMethod==="apple"});
     }
 
     const parking = division === "parking"
