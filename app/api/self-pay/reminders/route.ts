@@ -57,21 +57,22 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unavailable" }, { status: 403 });
   }
   if (new URL(request.url).searchParams.get("check") === "providers") {
-    const sid = process.env.TWILIO_ACCOUNT_SID;
-    const token = process.env.TWILIO_AUTH_TOKEN;
-    const service = process.env.TWILIO_MESSAGING_SERVICE_SID;
+    const sid = process.env.TWILIO_ACCOUNT_SID?.trim();
+    const token = process.env.TWILIO_AUTH_TOKEN?.trim();
+    const service = process.env.TWILIO_MESSAGING_SERVICE_SID?.trim();
     const key = process.env.RESEND_API_KEY;
     const from = process.env.FROM_EMAIL;
     const check = async (url: string, auth: string) => {
       try { const res = await fetch(url, { headers: { Authorization: auth }, cache: "no-store", signal: AbortSignal.timeout(8000) }); return res.status; } catch { return null; }
     };
     const auth = "Basic " + Buffer.from(sid + ":" + token).toString("base64");
-    const [twilioService, twilioSenders, resendDomains] = await Promise.all([
+    const [twilioService, twilioSenders, resendDomains, twilioAccount] = await Promise.all([
       sid && token && service ? check("https://messaging.twilio.com/v1/Services/" + encodeURIComponent(service), auth) : null,
       sid && token && service ? check("https://messaging.twilio.com/v1/Services/" + encodeURIComponent(service) + "/PhoneNumbers", auth) : null,
-      key ? check("https://api.resend.com/domains", "Bearer " + key) : null
+      key ? check("https://api.resend.com/domains", "Bearer " + key) : null,
+      sid && token ? check("https://api.twilio.com/2010-04-01/Accounts/" + encodeURIComponent(sid) + ".json", auth) : null
     ]);
-    return NextResponse.json({ readOnly: true, twilioConfigured: Boolean(sid && token && service), twilioService, twilioSenders, emailConfigured: Boolean(key && from), resendDomains });
+    return NextResponse.json({ readOnly: true, twilioConfigured: Boolean(sid && token && service), twilioService, twilioSenders, twilioAccount, accountFormat: /^AC[a-f0-9]{32}$/i.test(sid || ""), tokenFormat: /^[a-f0-9]{32}$/i.test(token || ""), serviceFormat: /^MG[a-f0-9]{32}$/i.test(service || ""), emailConfigured: Boolean(key && from), resendDomains });
   }
   const sending = process.env.PARKING_REMINDER_LIVE_ENABLED === "true";
   try {
