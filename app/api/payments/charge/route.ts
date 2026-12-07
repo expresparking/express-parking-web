@@ -109,7 +109,7 @@ export async function POST(request: Request) {
     if(allowed!==true)return NextResponse.json({error:"Too many payment attempts. Please wait or contact Express Parking."},{status:429,headers:{"Retry-After":"300"}});
 
     if (division === "extension") {
-      if (process.env.CLOVER_EXTENSION_LIVE_ENABLED !== "true") return NextResponse.json({error:"Extension payment unavailable."},{status:503});
+      if (process.env.CLOVER_EXTENSION_LIVE_ENABLED !== "true" && !pilot) return NextResponse.json({error:"Extension payment unavailable."},{status:503});
       const parent = body.sessionId;
       if (typeof parent !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(parent)) return NextResponse.json({error:"Invalid parking session."},{status:400});
       const rows = await supabaseRequest<{expires_at:string;status:string;location_code:string;clover_payment_id:string|null}[]>("parking_sessions?id=eq."+parent+"&select=expires_at,status,location_code,clover_payment_id&limit=1");
