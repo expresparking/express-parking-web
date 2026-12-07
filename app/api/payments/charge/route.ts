@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { hasParkingDatabase, supabaseRequest } from "../../../lib/supabase-rest";
 import { GRANT_GARAGE, normalizePlate, normalizeSpaceNumber, optionByCode, extensionOptionByCode } from "../../../lib/self-pay";
 import { velorService } from "../../../lib/velor-booking";
@@ -66,6 +66,7 @@ export async function POST(request: Request) {
   const checks = {
     production: process.env.VERCEL_ENV === "production",
     enabled: process.env.CLOVER_IFRAME_LIVE_ENABLED === "true" && process.env.CLOVER_REVERSAL_ENABLED === "true" && process.env.CLOVER_RECONCILIATION_READY === "true",
+    fraudReady: process.env.CLOVER_FRAUD_READY === "true" && Boolean(process.env.PARKING_SUPABASE_CRON_SECRET),
     exactOrigin: request.headers.get("origin") === LIVE_HOST && new URL(request.url).origin === LIVE_HOST,
     productionDatabase: process.env.SUPABASE_URL?.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/i, "") === "https://yhfypsgscynmgxlelvyf.supabase.co",
     productionMerchant: process.env.CLOVER_MERCHANT_ID === "EVPBC6T7AFCR1",
@@ -95,6 +96,13 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+
+    const velocityIp=request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+    const rateSecret=process.env.PARKING_SUPABASE_CRON_SECRET;
+    if(!velocityIp||!rateSecret)return NextResponse.json({error:"Payment connection unavailable."},{status:400});
+    const velocityHash=createHmac("sha256",rateSecret).update("payment-velocity:"+velocityIp).digest("hex");
+    const allowed=await supabaseRequest<boolean>("rpc/claim_payment_velocity",{method:"POST",body:JSON.stringify({p_hash:velocityHash})});
+    if(allowed!==true)return NextResponse.json({error:"Too many payment attempts. Please wait or contact Express Parking."},{status:429,headers:{"Retry-After":"300"}});
 
     if (division === "extension") {
       if (process.env.CLOVER_EXTENSION_LIVE_ENABLED !== "true") return NextResponse.json({error:"Extension payment unavailable."},{status:503});
