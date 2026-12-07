@@ -94,7 +94,7 @@ export function SelfPayForm({pilot=false}:{pilot?:boolean}) {
           onSuccess={()=>window.location.assign("/pay/confirmation?session="+encodeURIComponent(checkout.attemptId))}/>: !mounted ? <div className="self-pay-notice">Checking today&apos;s parking options…</div> : options.length === 0 ? (
           <div className="self-pay-closed" role="status">
             <strong>Self-pay is currently closed</strong>
-            <p>Grant Garage opens Monday–Saturday at 6:00 AM. Sunday is closed.</p>
+            <p>Self-pay is available 24/7, including Sundays. Please refresh to load current rates.</p>
           </div>
         ) : (
           <form className="self-pay-form" onSubmit={submit}>
