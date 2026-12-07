@@ -1,3 +1,5 @@
+alter table public.velor_bookings add column if not exists payment_attempt_id uuid;
+create unique index if not exists velor_bookings_payment_attempt_id_uidx on public.velor_bookings(payment_attempt_id);
 alter table public.velor_bookings drop constraint velor_bookings_capacity_slot_check;
 alter table public.velor_bookings add constraint velor_bookings_capacity_slot_check check (capacity_slot between 1 and 6);
 alter table public.velor_bookings add column if not exists subtotal_cents integer, add column if not exists tax_cents integer, add column if not exists vehicle_details text, add column if not exists access_arrangement text, add column if not exists expected_departure timestamptz, add column if not exists booking_notes text;
