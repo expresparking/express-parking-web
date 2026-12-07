@@ -12,14 +12,23 @@ type BookingPayment = { quote: NonNullable<ReturnType<typeof velorCheckoutQuote>
 function VelorPayment({ config, booking }: { config: CheckoutConfig; booking: BookingPayment }) {
   const attempt = useRef<{ id: string; secret: string } | null>(null);
   const [complete,setComplete] = useState(false);
+  const checkoutHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      window.history.replaceState(null, '', '#velor-checkout');
+      checkoutHeading.current?.focus({preventScroll:true});
+      checkoutHeading.current?.scrollIntoView({block:'start',behavior:'instant'});
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [complete]);
   async function action(route:string) {
     if(!attempt.current) throw new Error('Attempt unavailable');
     const response=await fetch('/api/payments/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentAttemptId:attempt.current.id,cancellationSecret:attempt.current.secret})});
     const result=await response.json();
     return {response,result};
   }
-  if(complete)return <div role="status"><h2>Payment verified — Velor booking confirmed</h2><p>{booking.quote.name} · {booking.details.date} · {VELOR_WINDOWS.find(w=>w.code===booking.details.window)?.label}</p><p>Paid: ${(booking.quote.amountCents/100).toFixed(2)}</p><p>Booking reference: {attempt.current?.id}</p><p>Save this confirmation. Contact 203-941-0954 for assistance.</p></div>;
-  return <div><h3>Review booking</h3><p>{booking.quote.name} · {booking.details.date} · {VELOR_WINDOWS.find(w=>w.code===booking.details.window)?.label}</p><p>Service: ${(booking.quote.subtotalCents/100).toFixed(2)} · Tax: ${(booking.quote.taxCents/100).toFixed(2)}</p><p>Parking is separate. Keep your vehicle available for the full selected window. Do not leave keys unattended.</p><CloverPayment {...config} environment="production" amountCents={booking.quote.amountCents}
+  if(complete)return <div role="status"><h2 id="velor-checkout" ref={checkoutHeading} tabIndex={-1} style={{scrollMarginTop:120}}>Payment verified — Velor booking confirmed</h2><p>{booking.quote.name} · {booking.details.date} · {VELOR_WINDOWS.find(w=>w.code===booking.details.window)?.label}</p><p>Paid: ${(booking.quote.amountCents/100).toFixed(2)}</p><p>Booking reference: {attempt.current?.id}</p><p>Save this confirmation. Contact 203-941-0954 for assistance.</p></div>;
+  return <div><h2 id="velor-checkout" ref={checkoutHeading} tabIndex={-1} style={{scrollMarginTop:120}}>Velor secure checkout</h2><h3>Review booking</h3><p>{booking.quote.name} · {booking.details.date} · {VELOR_WINDOWS.find(w=>w.code===booking.details.window)?.label}</p><p>Service: ${(booking.quote.subtotalCents/100).toFixed(2)} · Tax: ${(booking.quote.taxCents/100).toFixed(2)}</p><p>Parking is separate. Keep your vehicle available for the full selected window. Do not leave keys unattended.</p><CloverPayment {...config} environment="production" amountCents={booking.quote.amountCents}
   charge={async(token,method)=>{
     if(attempt.current)throw new Error('Payment already submitted');
     attempt.current={id:crypto.randomUUID(),secret:Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')};
@@ -102,7 +111,7 @@ export default function VelorBooking({ checkout }: { checkout?: CheckoutConfig }
       <label className="vr-full">Anything we should know?<textarea name="notes" rows={3} maxLength={2000} placeholder="Vehicle condition, access needs or fragrance request. No added fragrance is our default."/></label>
       <div className="vr-full vr-total"><strong>{mode === 'monthly' ? `Plan total: $${total}/month` : `Service total: $${total}`}</strong><p>{mode === 'one-time' && extras.length ? `Includes up to ${extras.reduce((s,i) => s + addons[i].minutes, 0)} additional minutes of add-on work. ` : ''}{mode === 'monthly' ? 'Your monthly plan includes two scheduled visits for one registered vehicle. ' : ''}{paidEligible ? "6.35% sales tax is added at checkout. Your booking is confirmed only after verified payment." : "We confirm your service window and final payable amount, including any applicable tax, before payment."} Parking is separate unless a location offer applies. Additional work requires your approval.</p></div>
       <label className="vr-check vr-full"><input type="checkbox" required/><span>I understand service is subject to the selected time window being available. Vehicle and space will be verified before work; private service photos document the condition and completed work.</span></label>
-      <button className="vr-button" disabled={busy}>{busy ? 'Sending…' : mode === 'monthly' ? 'Continue with monthly plan' : 'Continue with this service'}</button><p className="vr-full" role="status">{result}</p>
+      <button className="vr-button" disabled={busy}>{busy ? 'Sending…' : paidEligible ? 'Continue to secure checkout' : mode === 'monthly' ? 'Continue with monthly plan' : 'Request this service'}</button><p className="vr-full" role="status">{result}</p>
     </form>}
   </div>;
 }
