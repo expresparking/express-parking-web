@@ -74,12 +74,12 @@ export default function VelorBooking({ checkout }: { checkout?: CheckoutConfig }
     const data = new FormData(form);
     if(paidEligible){
       const quote=velorCheckoutQuote(sizes[size].id+'-'+['exterior','interior','complete'][service],VELOR_CHECKOUT_TAX_POLICY);
-      const date=String(data.get('service date')||''), window=String(data.get('service window')||'');
+      const date=String(data.get('service date')||''), windowCode=String(data.get('service window')||'');
       const departureTime=String(data.get('departure')||'');
       const offset=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',timeZoneName:'shortOffset'}).formatToParts(new Date(date+'T12:00:00Z')).find(p=>p.type==='timeZoneName')?.value;
       const departure=new Date(date+'T'+departureTime+':00'+(offset==='GMT-4'?'-04:00':'-05:00'));
       if(!quote||!Number.isFinite(departure.getTime())){setResult('Please check the service date and departure time.');return;}
-      const details={date,window,departure:departure.toISOString(),plate:String(data.get('plate and state')||''),state:String(data.get('state')||''),spaceNumber:String(data.get('space')||''),name:String(data.get('name')||''),email:String(data.get('email')||''),phone:String(data.get('phone')||''),vehicle:String(data.get('vehicle')||''),access:String(data.get('interior access')||''),notes:String(data.get('notes')||'')};
+      const details={date,window:windowCode,departure:departure.toISOString(),plate:String(data.get('plate and state')||''),state:String(data.get('state')||''),spaceNumber:String(data.get('space')||''),name:String(data.get('name')||''),email:String(data.get('email')||''),phone:String(data.get('phone')||''),vehicle:String(data.get('vehicle')||''),access:String(data.get('interior access')||''),notes:String(data.get('notes')||'')};
       try {
         sessionStorage.removeItem('velor-payment-reference');
         sessionStorage.setItem('velor-checkout-draft',JSON.stringify({serviceCode:quote.code,details,createdAt:Date.now()}));
