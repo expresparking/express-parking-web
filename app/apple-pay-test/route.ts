@@ -8,7 +8,7 @@ const HOST = "www.expresparking.com";
 const MERCHANT = "EVPBC6T7AFCR1";
 
 function html(body: string, status = 200) {
-  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Express Parking live payment test</title><style>body{font:16px system-ui;max-width:420px;margin:3rem auto;padding:20px}input,button{font:inherit;box-sizing:border-box;padding:12px;width:100%;margin:8px 0}#apple-pay{min-width:200px;min-height:44px;max-width:300px;width:100%;height:44px}#status{padding:12px;background:#f4f4f4}</style></head><body><h1>Express Parking live payment test</h1><p>Owner-only checkout test. The next page lets you choose a parking option. Completing checkout will charge your card.</p>${body}</body></html>`, {
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Express Parking live payment test</title><style>body{font:16px system-ui;max-width:420px;margin:3rem auto;padding:20px}input,button{font:inherit;box-sizing:border-box;padding:12px;width:100%;margin:8px 0}#apple-pay{min-width:200px;min-height:44px;max-width:300px;width:100%;height:44px}#status{padding:12px;background:#f4f4f4}</style></head><body><h1>Express Parking live payment test</h1><p>Owner-only checkout test. The next page lets you choose a service. Completing checkout will charge your card.</p>${body}</body></html>`, {
     status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
@@ -30,7 +30,8 @@ function configured(request: Request) {
 
 export function GET(request: Request) {
   if (!configured(request)) return html("<p>Diagnostic unavailable.</p>", 404);
-  return html('<form method="post"><label for="passcode">Owner access code</label><input id="passcode" name="passcode" type="password" required autocomplete="off" maxlength="128"><button type="submit">Continue to real parking checkout</button></form>');
+  const velor = new URL(request.url).searchParams.get('next') === 'velor';
+  return html('<form method="post">'+(velor?'<input type="hidden" name="next" value="velor">':'')+'<label for="passcode">Owner access code</label><input id="passcode" name="passcode" type="password" required autocomplete="off" maxlength="128"><button type="submit">Continue to '+(velor?'Velor booking':'real parking checkout')+'</button></form>');
 }
 
 export async function POST(request: Request) {
@@ -47,6 +48,6 @@ export async function POST(request: Request) {
   {
     const pilot=issuePilot();
     if(!pilot)return html("<p>Live test unavailable.</p>",503);
-    return new Response(null,{status:303,headers:{Location:"https://www.expresparking.com/pay/grant-garage","Set-Cookie":PILOT_COOKIE+"="+pilot+"; Path=/; Max-Age=1800; Secure; HttpOnly; SameSite=Strict","Cache-Control":"no-store"}});
+    return new Response(null,{status:303,headers:{Location:form?.get("next")==="velor"?"https://www.expresparking.com/velor/#book-velor":"https://www.expresparking.com/pay/grant-garage","Set-Cookie":PILOT_COOKIE+"="+pilot+"; Path=/; Max-Age=1800; Secure; HttpOnly; SameSite=Strict","Cache-Control":"no-store"}});
   }
 }
