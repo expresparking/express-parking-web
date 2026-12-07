@@ -5,7 +5,7 @@ import type { FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { getExtensionOptions } from "../../lib/self-pay";
 import CloverPayment from "../../components/CloverPayment";
-const IFRAME=process.env.NEXT_PUBLIC_CLOVER_IFRAME_ENABLED==="true"&&process.env.NEXT_PUBLIC_CLOVER_EXTENSION_ENABLED==="true"&&Boolean(process.env.NEXT_PUBLIC_CLOVER_IFRAME_PUBLIC_KEY);
+const PUBLIC_IFRAME=process.env.NEXT_PUBLIC_CLOVER_IFRAME_ENABLED==="true"&&process.env.NEXT_PUBLIC_CLOVER_EXTENSION_ENABLED==="true"&&Boolean(process.env.NEXT_PUBLIC_CLOVER_IFRAME_PUBLIC_KEY);
 
 type Session = {
   status: string;
@@ -19,7 +19,8 @@ type Session = {
   locationName: string;
 };
 
-export function ExtendParking() {
+export function ExtendParking({pilot=false}:{pilot?:boolean}) {
+  const IFRAME=(PUBLIC_IFRAME||pilot)&&Boolean(process.env.NEXT_PUBLIC_CLOVER_IFRAME_PUBLIC_KEY);
   const params = useSearchParams();
   const sessionId = params.get("session");
   const paymentState = params.get("payment");
