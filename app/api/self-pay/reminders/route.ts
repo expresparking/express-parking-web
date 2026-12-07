@@ -101,3 +101,22 @@ export async function GET(request: Request) {
     return NextResponse.json({dryRun:!sending,leadMinutes,email,sms,skipped,accepted,review,capped:rows.length===20});
   } catch {return NextResponse.json({error:"Reminder processing failed"},{status:503});}
 }
+
+/** One-time operator-authorized SMS test. No parking session or payment is created. */
+export async function POST(request: Request) {
+  if (!production() || !authorized(request)) return NextResponse.json({error:"Unavailable"},{status:403});
+  try {
+    const {testId} = await request.json();
+    if (typeof testId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(testId)) return NextResponse.json({error:"Invalid test"},{status:400});
+    const rows = await supabaseRequest<{id:string;phone:string}[]>("parking_notification_tests?id=eq."+testId+"&status=eq.ready&expires_at=gt."+encodeURIComponent(new Date().toISOString())+"&select=id,phone",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({status:"processing"})});
+    if (rows.length !== 1) return NextResponse.json({error:"Test unavailable or already claimed"},{status:409});
+    try {
+      const providerId = await sendSms({phone:rows[0].phone,message:"Express Parking & Mobility: This is your authorized SMS delivery test. No parking payment or charge was made. Reply STOP to opt out."});
+      await supabaseRequest("parking_notification_tests?id=eq."+testId+"&status=eq.processing",{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:"accepted",provider_id:providerId})});
+      return NextResponse.json({accepted:true});
+    } catch {
+      await supabaseRequest("parking_notification_tests?id=eq."+testId+"&status=eq.processing",{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({status:"review"})});
+      return NextResponse.json({error:"Test outcome requires review; do not retry"},{status:502});
+    }
+  } catch { return NextResponse.json({error:"Test unavailable"},{status:503}); }
+}
