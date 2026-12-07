@@ -1,4 +1,6 @@
 begin;
+alter table public.parking_session_extensions add column if not exists payment_attempt_id uuid;
+create unique index if not exists parking_session_extensions_iframe_attempt_unique on public.parking_session_extensions(payment_attempt_id) where payment_attempt_id is not null;
 alter table public.payment_attempts drop constraint payment_attempts_division_check;
 alter table public.payment_attempts add constraint payment_attempts_division_check check (division in ('parking','velor','extension'));
 create or replace function public.reserve_iframe_extension(p_id uuid,p_parent uuid,p_method text,p_hash text,p_option text,p_label text,p_amount integer,p_previous timestamptz,p_new timestamptz)
