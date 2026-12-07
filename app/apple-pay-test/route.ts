@@ -30,7 +30,8 @@ function configured(request: Request) {
 
 export function GET(request: Request) {
   if (!configured(request)) return html("<p>Diagnostic unavailable.</p>", 404);
-  return html('<form method="post"><label for="passcode">Owner access code</label><input id="passcode" name="passcode" type="password" required autocomplete="off" maxlength="128"><button type="submit">Continue to real parking checkout</button></form>');
+  const velor = new URL(request.url).searchParams.get('next') === 'velor';
+  return html('<form method="post">'+(velor?'<input type="hidden" name="next" value="velor">':'')+'<label for="passcode">Owner access code</label><input id="passcode" name="passcode" type="password" required autocomplete="off" maxlength="128"><button type="submit">Continue to '+(velor?'Velor booking':'real parking checkout')+'</button></form>');
 }
 
 export async function POST(request: Request) {
@@ -47,6 +48,6 @@ export async function POST(request: Request) {
   {
     const pilot=issuePilot();
     if(!pilot)return html("<p>Live test unavailable.</p>",503);
-    return new Response(null,{status:303,headers:{Location:"https://www.expresparking.com/pay/grant-garage","Set-Cookie":PILOT_COOKIE+"="+pilot+"; Path=/; Max-Age=1800; Secure; HttpOnly; SameSite=Strict","Cache-Control":"no-store"}});
+    return new Response(null,{status:303,headers:{Location:form?.get("next")==="velor"?"https://www.expresparking.com/velor/#book-velor":"https://www.expresparking.com/pay/grant-garage","Set-Cookie":PILOT_COOKIE+"="+pilot+"; Path=/; Max-Age=1800; Secure; HttpOnly; SameSite=Strict","Cache-Control":"no-store"}});
   }
 }
