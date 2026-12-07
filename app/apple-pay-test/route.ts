@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   const provided = Buffer.from(String(form?.get("passcode") || ""));
   const expected = Buffer.from(process.env.CLOVER_APPLE_DIAGNOSTIC_PASSCODE || "");
   if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) return html("<p>Incorrect access code.</p>", 403);
-  const publicKey = process.env.CLOVER_APPLE_DIAGNOSTIC_PUBLIC_KEY;
+  const publicKey = process.env.CLOVER_APPLE_DIAGNOSTIC_PUBLIC_KEY || process.env.NEXT_PUBLIC_CLOVER_IFRAME_PUBLIC_KEY;
   if (!publicKey) return html("<p>Production Clover public key is not configured. No payment submitted.</p>", 503);
 
   // Public key only. The page never invokes the charge API or stores the wallet token.
