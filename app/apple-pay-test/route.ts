@@ -13,7 +13,7 @@ function html(body: string, status = 200) {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "private, no-store",
       "X-Robots-Tag": "noindex, nofollow",
-      "Referrer-Policy": "no-referrer",
+      "Referrer-Policy": "same-origin",
       "X-Frame-Options": "DENY",
       "X-Content-Type-Options": "nosniff",
     },
@@ -33,7 +33,12 @@ export function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!configured(request) || request.headers.get("origin") !== "https://" + HOST) return html("<p>Diagnostic unavailable.</p>", 403);
+  // Safari may omit Origin or serialize it as null for a privacy-protected form POST.
+  // This read-only diagnostic creates no payment; access still requires the secret passcode.
+  const origin = request.headers.get("origin");
+  const site = request.headers.get("sec-fetch-site");
+  if (!configured(request) || (origin && origin !== "null" && origin !== "https://" + HOST) ||
+      (site && site !== "same-origin" && site !== "none")) return html("<p>Diagnostic unavailable. Open this page directly in Safari and try again.</p>", 403);
   const form = await request.formData().catch(() => null);
   const provided = Buffer.from(String(form?.get("passcode") || ""));
   const expected = Buffer.from(process.env.CLOVER_APPLE_DIAGNOSTIC_PASSCODE || "");
