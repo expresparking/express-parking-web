@@ -13,6 +13,7 @@ export async function POST(request: Request) {
     const base="https://www.expresparking.com";
     if(!base || new URL(base).protocol!=="https:") return NextResponse.json({error:"Receipt URL unavailable."},{status:503});
     if(channel==="email"){
+      if(process.env.PARKING_EMAIL_RECEIPTS_LIVE_ENABLED!=="true")return NextResponse.json({error:"Email receipt unavailable.",retryable:true},{status:503});
       if(typeof sessionId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)||typeof email!=="string"||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({error:"Valid email required."},{status:400});
       if(!process.env.RESEND_API_KEY||!process.env.FROM_EMAIL)return NextResponse.json({error:"Email unavailable."},{status:503});
       const rows=await supabaseRequest<{id:string;amount_cents:number;expires_at:string;starts_at:string;plate:string;plate_state:string;space_number:string}[]>("parking_sessions?id=eq."+sessionId+"&status=eq.active&clover_payment_id=not.is.null&notification_method=eq.none&confirmation_sms_claimed_at=is.null&email=is.null&select=id,amount_cents,expires_at,starts_at,plate,plate_state,space_number",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({email:email.trim(),notification_method:"email",reminder_enabled:reminder===true,reminder_opted_in_at:reminder===true?new Date().toISOString():null})});
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
       return NextResponse.json({success:true});
     }
     if (typeof sessionId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId) || typeof phone !== "string" || !/^(?:1)?\d{10}$/.test(phone.replace(/\D/g,"")) || consent !== true || disclosureVersion !== PARKING_SMS_DISCLOSURE_VERSION) return NextResponse.json({error:"Valid mobile number and consent required."},{status:400});
-    const filter = "parking_sessions?id=eq."+sessionId+"&status=eq.active&clover_payment_id=not.is.null&confirmation_sms_claimed_at=is.null&notification_method=eq.none";
+    const filter = "parking_sessions?id=eq."+sessionId+"&status=eq.active&clover_payment_id=not.is.null&confirmation_sms_claimed_at=is.null&notification_method=in.(none,email)";
     stage = "claim";
     const claimTimestamp = new Date().toISOString();
     const rows = await supabaseRequest<{id:string;amount_cents:number;expires_at:string}[]>(filter+"&select=id,amount_cents,expires_at",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({confirmation_sms_claimed_at:claimTimestamp})});
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
     const safeToRelease = smsClaim && (stage === "consent" || (stage === "provider" && providerError?.definitelyRejected));
     if (safeToRelease && smsClaim) {
       try {
-        const released = await supabaseRequest<{id:string}[]>("parking_sessions?id=eq."+smsClaim.sessionId+"&confirmation_sms_claimed_at=eq."+encodeURIComponent(smsClaim.timestamp)+"&confirmation_sms_sent_at=is.null&notification_method=eq.none&select=id", {method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({confirmation_sms_claimed_at:null})});
+        const released = await supabaseRequest<{id:string}[]>("parking_sessions?id=eq."+smsClaim.sessionId+"&confirmation_sms_claimed_at=eq."+encodeURIComponent(smsClaim.timestamp)+"&confirmation_sms_sent_at=is.null&notification_method=in.(none,email)&select=id", {method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({confirmation_sms_claimed_at:null})});
         if (released.length === 1) {
           const message = providerError?.providerCode === 21610 ? "This number has opted out of text messages. Choose email instead." : "Text receipt could not be sent. You may choose email or try again.";
           return NextResponse.json({error:message,retryable:true},{status:502});
