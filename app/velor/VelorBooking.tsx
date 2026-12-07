@@ -6,10 +6,10 @@ import { VELOR_WINDOWS } from '../lib/velor-booking';
 import CloverPayment from '../components/CloverPayment';
 import { velorCheckoutQuote, VELOR_CHECKOUT_TAX_POLICY } from '../lib/velor-checkout-pricing';
 
-type CheckoutConfig = { publicKey: string; merchantId: string };
-type BookingPayment = { quote: NonNullable<ReturnType<typeof velorCheckoutQuote>>; details: Record<string,string> };
+export type CheckoutConfig = { publicKey: string; merchantId: string };
+export type BookingPayment = { quote: NonNullable<ReturnType<typeof velorCheckoutQuote>>; details: Record<string,string> };
 
-function VelorPayment({ config, booking }: { config: CheckoutConfig; booking: BookingPayment }) {
+export function VelorPayment({ config, booking }: { config: CheckoutConfig; booking: BookingPayment }) {
   const attempt = useRef<{ id: string; secret: string } | null>(null);
   const [complete,setComplete] = useState(false);
   const checkoutHeading = useRef<HTMLHeadingElement>(null);
@@ -32,6 +32,8 @@ function VelorPayment({ config, booking }: { config: CheckoutConfig; booking: Bo
   charge={async(token,method)=>{
     if(attempt.current)throw new Error('Payment already submitted');
     attempt.current={id:crypto.randomUUID(),secret:Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')};
+    // Remove the draft before dispatch, so refresh cannot re-submit a payment.
+    try { sessionStorage.setItem('velor-payment-reference',attempt.current.id); sessionStorage.removeItem('velor-checkout-draft'); } catch { /* existing attempt guard still applies */ }
     const r=await fetch('/api/payments/charge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...booking.details,division:'velor',serviceCode:booking.quote.code,expectedAmountCents:booking.quote.amountCents,token,paymentMethod:method,attemptId:attempt.current.id,cancellationSecret:attempt.current.secret})});
     const b=await r.json(); if(!r.ok||b.status!=='succeeded'||b.sessionId!==attempt.current.id)throw new Error('Payment not confirmed');
   }}
@@ -78,7 +80,15 @@ export default function VelorBooking({ checkout }: { checkout?: CheckoutConfig }
       const departure=new Date(date+'T'+departureTime+':00'+(offset==='GMT-4'?'-04:00':'-05:00'));
       if(!quote||!Number.isFinite(departure.getTime())){setResult('Please check the service date and departure time.');return;}
       const details={date,window,departure:departure.toISOString(),plate:String(data.get('plate and state')||''),state:String(data.get('state')||''),spaceNumber:String(data.get('space')||''),name:String(data.get('name')||''),email:String(data.get('email')||''),phone:String(data.get('phone')||''),vehicle:String(data.get('vehicle')||''),access:String(data.get('interior access')||''),notes:String(data.get('notes')||'')};
-      setPayment({quote,details});return;
+      try {
+        sessionStorage.removeItem('velor-payment-reference');
+        sessionStorage.setItem('velor-checkout-draft',JSON.stringify({serviceCode:quote.code,details,createdAt:Date.now()}));
+        window.location.assign('/velor/checkout/');
+      } catch {
+        // Browsers that disable session storage can still finish in this page.
+        setPayment({quote,details});
+      }
+      return;
     }
     setBusy(true); setResult('');
     try {
