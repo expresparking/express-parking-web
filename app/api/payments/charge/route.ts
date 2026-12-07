@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createHash, createHmac } from "node:crypto";
+import { validPilot, PILOT_COOKIE } from "../../../lib/payment-pilot";
 import { hasParkingDatabase, supabaseRequest } from "../../../lib/supabase-rest";
 import { GRANT_GARAGE, normalizePlate, normalizeSpaceNumber, optionByCode, extensionOptionByCode } from "../../../lib/self-pay";
 import { velorService } from "../../../lib/velor-booking";
@@ -64,8 +65,10 @@ async function chargePayment(
 }
 
 export async function POST(request: Request) {
+  const pilot=validPilot(request.headers.get("cookie")?.split(";").map(s=>s.trim()).find(s=>s.startsWith(PILOT_COOKIE+"="))?.split("=")[1]);
   const checks = {
     production: process.env.VERCEL_ENV === "production",
+    access: process.env.NEXT_PUBLIC_CLOVER_IFRAME_ENABLED==="true" || pilot,
     enabled: process.env.CLOVER_IFRAME_LIVE_ENABLED === "true" && process.env.CLOVER_REVERSAL_ENABLED === "true" && process.env.CLOVER_RECONCILIATION_READY === "true",
     fraudReady: process.env.CLOVER_FRAUD_READY === "true" && Boolean(process.env.PARKING_SUPABASE_CRON_SECRET),
     exactOrigin: request.headers.get("origin") === LIVE_HOST && new URL(request.url).origin === LIVE_HOST,
