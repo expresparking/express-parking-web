@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { getExtensionOptions } from "../../lib/self-pay";
+import CloverPayment from "../../components/CloverPayment";
+const IFRAME=process.env.NEXT_PUBLIC_CLOVER_IFRAME_ENABLED==="true"&&process.env.NEXT_PUBLIC_CLOVER_EXTENSION_ENABLED==="true"&&Boolean(process.env.NEXT_PUBLIC_CLOVER_IFRAME_PUBLIC_KEY);
 
 type Session = {
   status: string;
@@ -26,6 +28,7 @@ export function ExtendParking() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [checkout,setCheckout]=useState<{attemptId:string;cancellationSecret:string;serviceCode:string;amountCents:number;sessionId:string}|null>(null);
 
   useEffect(() => {
     if (!sessionId) {
@@ -67,6 +70,11 @@ export function ExtendParking() {
       return;
     }
 
+    if(IFRAME){
+      const choice=options.find(o=>o.code===selected);
+      if(!choice){setError("Extension unavailable.");return;}
+      setCheckout({attemptId:crypto.randomUUID(),cancellationSecret:Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join(""),serviceCode:choice.code,amountCents:choice.amountCents,sessionId});return;
+    }
     setSubmitting(true);
     setError("");
     try {
@@ -96,7 +104,11 @@ export function ExtendParking() {
         {paymentState === "failed" ? <p className="self-pay-error" role="alert">The extension payment was not completed. Your current parking expiration has not changed.</p> : null}
         {paymentState === "cancelled" ? <p className="self-pay-error" role="alert">Extension payment was cancelled. Your current parking expiration has not changed.</p> : null}
 
-        {loading ? <div className="self-pay-notice">Loading your parking session…</div>
+        {checkout ? <CloverPayment key={checkout.attemptId} publicKey={process.env.NEXT_PUBLIC_CLOVER_IFRAME_PUBLIC_KEY||""} merchantId="EVPBC6T7AFCR1" environment="production" amountCents={checkout.amountCents}
+          charge={async(token,paymentMethod)=>{const response=await fetch("/api/payments/charge",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...checkout,division:"extension",token,paymentMethod,expectedAmountCents:checkout.amountCents})});const result=await response.json();if(!response.ok||result.status!=="succeeded"||result.extensionId!==checkout.attemptId)throw new Error("Payment unconfirmed");}}
+          finalizeApple={async()=>{const response=await fetch("/api/payments/finalize",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({paymentAttemptId:checkout.attemptId,cancellationSecret:checkout.cancellationSecret})});if(!response.ok||!(await response.json()).success)throw new Error("Finalization unconfirmed");}}
+          cancelApple={async()=>{for(let i=0;i<5;i++){const response=await fetch("/api/payments/reverse",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({paymentAttemptId:checkout.attemptId,cancellationSecret:checkout.cancellationSecret}),keepalive:true});if(response.ok&&response.status!==202)return;if(![202,403,409].includes(response.status))throw new Error("Cancellation unconfirmed");await new Promise(resolve=>setTimeout(resolve,1000));}throw new Error("Cancellation pending reconciliation");}}
+          onSuccess={()=>window.location.assign("/pay/extend/confirmation?extension="+encodeURIComponent(checkout.attemptId))}/>:loading ? <div className="self-pay-notice">Loading your parking session…</div>
           : error && !session ? <div className="confirmation-problem"><h1>Unable to extend parking</h1><p>{error}</p></div>
           : session?.status !== "active" ? <div className="confirmation-problem"><h1>Parking is not active</h1><p>This session cannot be extended.</p></div>
           : options.length === 0 ? <div className="confirmation-problem"><h1>No extension is available</h1><p>Your current parking already runs to the available day-parking cutoff, or there is not enough time left in the daytime parking window.</p><p>Current expiration: <strong>{format(session.expiresAt)}</strong></p></div>
@@ -132,7 +144,7 @@ export function ExtendParking() {
               </label>
 
               {error ? <p className="self-pay-error" role="alert">{error}</p> : null}
-              <button className="self-pay-submit" type="submit" disabled={submitting}>{submitting ? "Opening secure checkout…" : "Pay & extend with Clover"}</button>
+              <button className="self-pay-submit" type="submit" disabled={submitting}>{submitting ? "Opening secure checkout…" : IFRAME ? "Continue to secure payment" : "Pay & extend with Clover"}</button>
               <p className="self-pay-secure">Your plate and space stay the same. No new ticket is required.</p>
             </form>
           )}
