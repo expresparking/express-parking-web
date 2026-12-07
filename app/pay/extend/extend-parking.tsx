@@ -112,7 +112,7 @@ export function ExtendParking({pilot=false}:{pilot?:boolean}) {
           onSuccess={()=>window.location.assign("/pay/extend/confirmation?extension="+encodeURIComponent(checkout.attemptId))}/>:loading ? <div className="self-pay-notice">Loading your parking session…</div>
           : error && !session ? <div className="confirmation-problem"><h1>Unable to extend parking</h1><p>{error}</p></div>
           : session?.status !== "active" ? <div className="confirmation-problem"><h1>Parking is not active</h1><p>This session cannot be extended.</p></div>
-          : options.length === 0 ? <div className="confirmation-problem"><h1>No extension is available</h1><p>Your current parking already runs to the available day-parking cutoff, or there is not enough time left in the daytime parking window.</p><p>Current expiration: <strong>{format(session.expiresAt)}</strong></p></div>
+          : options.length === 0 ? <div className="confirmation-problem"><h1>No extension is available</h1><p>There is no eligible extension for this session. Please start a new parking session if your current one has expired.</p><p>Current expiration: <strong>{format(session.expiresAt)}</strong></p></div>
           : (
             <form className="self-pay-form" onSubmit={submit}>
               <fieldset>
