@@ -5,7 +5,7 @@ import { sendSms, SmsRequestError } from "../../../lib/notifications";
 import { recordWebSmsOptIn, PARKING_SMS_DISCLOSURE_VERSION } from "../../../lib/sms-consent";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
-  if (process.env.VERCEL_ENV !== "production" || process.env.PARKING_RECEIPTS_LIVE_ENABLED !== "true" || request.headers.get("origin") !== "https://www.expresparking.com" || new URL(request.url).origin !== "https://www.expresparking.com" || process.env.SUPABASE_URL?.trim().replace(/\/+$/, "") !== "https://yhfypsgscynmgxlelvyf.supabase.co" || process.env.CLOVER_MERCHANT_ID !== "EVPBC6T7AFCR1") return NextResponse.json({error:"Receipt unavailable."},{status:403});
+  if (process.env.VERCEL_ENV !== "production" || process.env.PARKING_RECEIPTS_LIVE_ENABLED !== "true" || request.headers.get("origin") !== "https://www.expresparking.com" || new URL(request.url).origin !== "https://www.expresparking.com" || process.env.SUPABASE_URL?.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/i, "") !== "https://yhfypsgscynmgxlelvyf.supabase.co" || process.env.CLOVER_MERCHANT_ID !== "EVPBC6T7AFCR1") return NextResponse.json({error:"Receipt unavailable."},{status:403});
   let stage = "validation";
   let smsClaim: { sessionId: string; timestamp: string } | null = null;
   try {
