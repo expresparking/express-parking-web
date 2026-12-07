@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { issuePilot, PILOT_COOKIE } from "../lib/payment-pilot";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ function configured(request: Request) {
 
 export function GET(request: Request) {
   if (!configured(request)) return html("<p>Diagnostic unavailable.</p>", 404);
-  return html('<form method="post"><label for="passcode">Diagnostic access code</label><input id="passcode" name="passcode" type="password" required autocomplete="off" maxlength="128"><button type="submit">Open Apple Pay test</button></form>');
+  return html('<form method="post"><label for="passcode">Diagnostic access code</label><input id="passcode" name="passcode" type="password" required autocomplete="off" maxlength="128"><button type="submit">Open Apple Pay test</button><button type="submit" name="mode" value="pilot">Open live parking test (real payment)</button></form>');
 }
 
 export async function POST(request: Request) {
@@ -43,6 +44,11 @@ export async function POST(request: Request) {
   const provided = Buffer.from(String(form?.get("passcode") || ""));
   const expected = Buffer.from(process.env.CLOVER_APPLE_DIAGNOSTIC_PASSCODE || "");
   if (provided.length !== expected.length || !timingSafeEqual(provided, expected)) return html("<p>Incorrect access code.</p>", 403);
+  if(form?.get("mode")==="pilot"){
+    const pilot=issuePilot();
+    if(!pilot)return html("<p>Live test unavailable.</p>",503);
+    return new Response(null,{status:303,headers:{Location:"https://www.expresparking.com/pay/grant-garage","Set-Cookie":PILOT_COOKIE+"="+pilot+"; Path=/; Max-Age=1800; Secure; HttpOnly; SameSite=Strict","Cache-Control":"no-store"}});
+  }
   const publicKey = process.env.CLOVER_APPLE_DIAGNOSTIC_PUBLIC_KEY || process.env.NEXT_PUBLIC_CLOVER_IFRAME_PUBLIC_KEY;
   if (!publicKey) return html("<p>Production Clover public key is not configured. No payment submitted.</p>", 503);
 
