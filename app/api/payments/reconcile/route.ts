@@ -18,6 +18,14 @@ function authorized(request:Request){
 export async function GET(request:Request){
  if(process.env.VERCEL_ENV!=="production"||process.env.CLOVER_MERCHANT_ID!=="EVPBC6T7AFCR1"||process.env.SUPABASE_URL?.trim().replace(/\/+$/,"").replace(/\/rest\/v1$/i,"")!=="https://yhfypsgscynmgxlelvyf.supabase.co"||!authorized(request))return NextResponse.json({error:"Unavailable"},{status:403});
  const token=process.env.CLOVER_IFRAME_PRIVATE_KEY;
+ if(new URL(request.url).searchParams.get("check")==="clover"){
+  if(!token)return NextResponse.json({configured:false},{status:503});
+  try{
+   const response=await fetch("https://scl.clover.com/v1/charges?limit=1",{headers:{Authorization:"Bearer "+token,Accept:"application/json"},cache:"no-store",signal:AbortSignal.timeout(10000)});
+   await response.body?.cancel();
+   return NextResponse.json({configured:true,providerStatus:response.status,authenticated:response.ok});
+  }catch{return NextResponse.json({configured:true,authenticated:false},{status:503});}
+ }
  const live=Boolean(token&&process.env.CLOVER_IFRAME_LIVE_ENABLED==="true"&&process.env.CLOVER_REVERSAL_ENABLED==="true"&&process.env.CLOVER_RECONCILIATION_READY==="true");
  const stale=new Date(Date.now()-60_000).toISOString();
  try{
