@@ -3,14 +3,15 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import CloverPayment from "../../components/CloverPayment";
-const IFRAME = process.env.NEXT_PUBLIC_CLOVER_IFRAME_ENABLED === "true" && Boolean(process.env.NEXT_PUBLIC_CLOVER_IFRAME_PUBLIC_KEY);
+const PUBLIC_IFRAME = process.env.NEXT_PUBLIC_CLOVER_IFRAME_ENABLED === "true" && Boolean(process.env.NEXT_PUBLIC_CLOVER_IFRAME_PUBLIC_KEY);
 import { GRANT_GARAGE, getParkingOptions, normalizePhone, normalizePlate, normalizeSpaceNumber } from "../../lib/self-pay";
 
 const STATES = ["CT", "NY", "MA", "NJ", "RI", "PA", "ME", "NH", "VT", "DE", "MD", "VA", "DC", "Other"];
 
 const REMINDERS_ENABLED = process.env.NEXT_PUBLIC_PARKING_REMINDERS_ENABLED === "true";
 
-export function SelfPayForm() {
+export function SelfPayForm({pilot=false}:{pilot?:boolean}) {
+  const IFRAME = (PUBLIC_IFRAME || pilot) && Boolean(process.env.NEXT_PUBLIC_CLOVER_IFRAME_PUBLIC_KEY);
   const [mounted, setMounted] = useState(false);
   const [plate, setPlate] = useState("");
   const [state, setState] = useState("CT");
@@ -69,7 +70,7 @@ export function SelfPayForm() {
         <div className="self-pay-heading">
           <span className="self-pay-kicker">EXPRESS SELF-PAY PARKING</span>
           <h1>Pay &amp; start parking</h1>
-          <p><strong>{GRANT_GARAGE.name}</strong><br />{GRANT_GARAGE.address}</p>
+          <p>{pilot && <strong>Owner test — real payment</strong>}</p><p><strong>{GRANT_GARAGE.name}</strong><br />{GRANT_GARAGE.address}</p>
         </div>
 
         {checkout ? <CloverPayment key={checkout.attemptId} publicKey={process.env.NEXT_PUBLIC_CLOVER_IFRAME_PUBLIC_KEY || ""} merchantId="EVPBC6T7AFCR1" environment="production" amountCents={checkout.amountCents}
