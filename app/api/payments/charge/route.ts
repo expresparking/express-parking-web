@@ -3,7 +3,7 @@ import { createHash, createHmac } from "node:crypto";
 import { validPilot, PILOT_COOKIE } from "../../../lib/payment-pilot";
 import { hasParkingDatabase, supabaseRequest } from "../../../lib/supabase-rest";
 import { GRANT_GARAGE, normalizePlate, normalizeSpaceNumber, optionByCode, extensionOptionByCode } from "../../../lib/self-pay";
-import { velorService } from "../../../lib/velor-booking";
+import { velorCheckoutQuote, VELOR_CHECKOUT_TAX_POLICY } from "../../../lib/velor-checkout-pricing";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -126,16 +126,28 @@ export async function POST(request: Request) {
       return NextResponse.json({...payment,status:"succeeded",sessionId:parent,extensionId:attemptId,requiresFinalization:paymentMethod==="apple"});
     }
 
+    if (division === "velor") {
+      if (process.env.CLOVER_VELOR_LIVE_ENABLED !== "true" && !(pilot && process.env.CLOVER_VELOR_PILOT_ENABLED === "true")) return NextResponse.json({error:"Velor payment unavailable."},{status:503});
+      const quote=velorCheckoutQuote(serviceCode, VELOR_CHECKOUT_TAX_POLICY);
+      const invalid=()=>NextResponse.json({error:"Please review booking details and payment amount."},{status:400});
+      if(!quote||quote.amountCents!==expectedAmountCents) return invalid();
+      const fields=["date","window","plate","state","spaceNumber","name","email","phone","vehicle","access","departure","notes"] as const;
+      if(fields.some(k=>typeof body[k]!=="string"||body[k].length>(k==="notes"?2000:200)))return invalid();
+      const plate=normalizePlate(body.plate), state=body.state.toUpperCase(), space=normalizeSpaceNumber(body.spaceNumber);
+      if(plate.length<2||!space||!(/^[A-Z]{2}$/).test(state)||!body.name.trim()||!body.vehicle.trim()||!body.access.trim()||!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/).test(body.email)||body.phone.replace(/\D/g,"").length<10||!(/^\d{4}-\d{2}-\d{2}$/).test(body.date)||!Number.isFinite(Date.parse(body.departure)))return invalid();
+      const reserved=await supabaseRequest<boolean>("rpc/reserve_velor_iframe_attempt",{method:"POST",body:JSON.stringify({p_id:attemptId,p_method:paymentMethod,p_hash:createHash("sha256").update(cancellationSecret).digest("hex"),p_service:quote.code,p_label:quote.name,p_subtotal:quote.subtotalCents,p_tax:quote.taxCents,p_date:body.date,p_window:body.window,p_plate:plate,p_state:state,p_space:space,p_name:body.name.trim(),p_email:body.email.trim(),p_phone:body.phone.trim(),p_vehicle:body.vehicle,p_access:body.access,p_departure:body.departure,p_notes:body.notes})});
+      if(reserved!==true)return NextResponse.json({error:"Window unavailable or payment already pending. No new charge was submitted."},{status:409});
+      const payment=await chargePayment(token,quote.amountCents,attemptId,velocityIp,"Velor Car Care - "+quote.name);
+      const accepted=await supabaseRequest<boolean>("rpc/record_velor_iframe_charge",{method:"POST",body:JSON.stringify({p_id:attemptId,p_charge:payment.paymentId})});
+      if(accepted!==true)return NextResponse.json({error:"Payment requires reconciliation."},{status:409});
+      return NextResponse.json({...payment,status:"succeeded",sessionId:attemptId,requiresFinalization:paymentMethod==="apple"});
+    }
+
     const parking = division === "parking"
       ? optionByCode(serviceCode)
       : null;
 
-    const velor = division === "velor"
-      ? velorService(serviceCode)
-      : null;
-
-    const amountCents =
-      parking?.amountCents ?? velor?.amountCents;
+    const amountCents = parking?.amountCents;
 
     if (!amountCents || amountCents !== expectedAmountCents) {
       return NextResponse.json(
@@ -144,9 +156,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const description = parking
-      ? `Express Parking - ${parking.label}`
-      : `Velor Car Care - ${velor?.name}`;
+    const description = `Express Parking - ${parking?.label}`;
 
     const clientIp = request.headers
       .get("x-vercel-forwarded-for")

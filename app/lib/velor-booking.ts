@@ -15,7 +15,7 @@ export const VELOR_WINDOWS = [
   { code: "afternoon", label: "Afternoon · 12 PM–5 PM", startHour: 12, endHour: 17 },
 ] as const;
 
-export const VELOR_WINDOW_CAPACITY = 2;
+export const VELOR_WINDOW_CAPACITY = 6;
 
 export function velorService(code: string) {
   return VELOR_SERVICES.find((service) => service.code === code);
