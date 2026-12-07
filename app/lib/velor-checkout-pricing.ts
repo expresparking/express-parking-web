@@ -1,7 +1,8 @@
 import { sizes, packages } from "./velor-menu";
 
 // Canonical one-time checkout prices. Never accept a client-supplied total.
-// A tax policy must be explicitly selected before accepting real payments.
+// Owner-approved menu prices include Connecticut sales tax.
+export const VELOR_CHECKOUT_TAX_POLICY = "included" as const;
 export type VelorTaxPolicy = "added" | "included";
 export const VELOR_CT_TAX_BASIS_POINTS = 635;
 export const VELOR_CHECKOUT_SERVICES = sizes.flatMap(size =>
