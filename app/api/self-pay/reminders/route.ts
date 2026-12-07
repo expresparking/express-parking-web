@@ -81,7 +81,7 @@ export async function GET(request: Request) {
     for (const row of rows) {
       if (!await permitted(row)) { skipped++; continue; }
       if (row.notification_method === "email") email++; else sms++;
-      if (!sending) continue;
+      if (!sending || (row.notification_method === "email" && process.env.PARKING_EMAIL_RECEIPTS_LIVE_ENABLED !== "true")) continue;
       const claim = new Date().toISOString();
       const expiryFilter = "&id=eq." + row.id + "&expires_at=eq." + encodeURIComponent(row.expires_at);
       const claimed = await supabaseRequest<Session[]>(dueFilter(new Date()) + expiryFilter + select, { method:"PATCH", headers:{Prefer:"return=representation"},body:JSON.stringify({reminder_claimed_at:claim}) });
