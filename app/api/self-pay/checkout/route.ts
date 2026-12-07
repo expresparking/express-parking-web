@@ -7,6 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  if (process.env.CLOVER_HOSTED_CHECKOUT_PAUSED === "true" || process.env.CLOVER_IFRAME_LIVE_ENABLED === "true") return NextResponse.json({error:"Online checkout is being updated. Please refresh or see the attendant for payment."},{status:503});
   try {
     const body = await request.json();
     const plate = normalizePlate(String(body.plate || ""));
