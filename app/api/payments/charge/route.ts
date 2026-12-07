@@ -24,6 +24,7 @@ async function chargePayment(
 
   const response = await fetch(CLOVER_CHARGE_URL, {
     method: "POST",
+    signal: AbortSignal.timeout(20000),
     headers: {
       Authorization: `Bearer ${privateKey}`,
       "Content-Type": "application/json",
