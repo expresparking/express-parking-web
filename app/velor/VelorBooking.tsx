@@ -1,9 +1,37 @@
 'use client';
-import { FormEvent, useState, useEffect } from 'react';
+import { FormEvent, useState, useEffect, useRef } from 'react';
 import { addons, packages, sizes } from '../lib/velor-menu';
 import { VELOR_WINDOWS } from '../lib/velor-booking';
 
-export default function VelorBooking() {
+import CloverPayment from '../components/CloverPayment';
+import { velorCheckoutQuote, VELOR_CHECKOUT_TAX_POLICY } from '../lib/velor-checkout-pricing';
+
+type CheckoutConfig = { publicKey: string; merchantId: string };
+type BookingPayment = { quote: NonNullable<ReturnType<typeof velorCheckoutQuote>>; details: Record<string,string> };
+
+function VelorPayment({ config, booking }: { config: CheckoutConfig; booking: BookingPayment }) {
+  const attempt = useRef<{ id: string; secret: string } | null>(null);
+  const [complete,setComplete] = useState(false);
+  async function action(route:string) {
+    if(!attempt.current) throw new Error('Attempt unavailable');
+    const response=await fetch('/api/payments/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentAttemptId:attempt.current.id,cancellationSecret:attempt.current.secret})});
+    const result=await response.json();
+    return {response,result};
+  }
+  if(complete)return <div role="status"><h2>Payment verified — Velor booking confirmed</h2><p>{booking.quote.name} · {booking.details.date} · {VELOR_WINDOWS.find(w=>w.code===booking.details.window)?.label}</p><p>Paid: ${(booking.quote.amountCents/100).toFixed(2)}</p><p>Booking reference: {attempt.current?.id}</p><p>Save this confirmation. Contact 203-941-0954 for assistance.</p></div>;
+  return <div><h3>Review booking</h3><p>{booking.quote.name} · {booking.details.date} · {VELOR_WINDOWS.find(w=>w.code===booking.details.window)?.label}</p><p>Service: ${(booking.quote.subtotalCents/100).toFixed(2)} · Tax: ${(booking.quote.taxCents/100).toFixed(2)}</p><p>Parking is separate. Keep your vehicle available for the full selected window. Do not leave keys unattended.</p><CloverPayment {...config} environment="production" amountCents={booking.quote.amountCents}
+  charge={async(token,method)=>{
+    if(attempt.current)throw new Error('Payment already submitted');
+    attempt.current={id:crypto.randomUUID(),secret:Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')};
+    const r=await fetch('/api/payments/charge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...booking.details,division:'velor',serviceCode:booking.quote.code,expectedAmountCents:booking.quote.amountCents,token,paymentMethod:method,attemptId:attempt.current.id,cancellationSecret:attempt.current.secret})});
+    const b=await r.json(); if(!r.ok||b.status!=='succeeded'||b.sessionId!==attempt.current.id)throw new Error('Payment not confirmed');
+  }}
+  finalizeApple={async()=>{const {response,result}=await action('finalize');if(!response.ok||!result.success)throw new Error('Payment not finalized');}}
+  cancelApple={async()=>{if(!attempt.current)return;for(let i=0;i<10;i++){const {response,result}=await action('reverse');if(response.ok&&result.success)return;if(response.status!==202&&response.status!==403&&response.status!==409)break;await new Promise(resolve=>setTimeout(resolve,2000));}throw new Error('Reversal requires review');}}
+  onSuccess={()=>setComplete(true)}/></div>;
+}
+
+export default function VelorBooking({ checkout }: { checkout?: CheckoutConfig }) {
   const [mode, setMode] = useState<'one-time' | 'monthly'>('one-time');
   const [size, setSize] = useState(0);
   const [service, setService] = useState(0);
@@ -12,6 +40,8 @@ export default function VelorBooking() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState('');
   const [sent, setSent] = useState(false);
+  const [payment,setPayment] = useState<BookingPayment | null>(null);
+  const paidEligible = !!checkout && mode === 'one-time' && extras.length === 0;
   const total = mode === 'monthly'
     ? sizes[size].plans[planService]
     : sizes[size].prices[service] + extras.reduce((sum, i) => sum + addons[i].price, 0);
@@ -31,6 +61,16 @@ export default function VelorBooking() {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    if(paidEligible){
+      const quote=velorCheckoutQuote(sizes[size].id+'-'+['exterior','interior','complete'][service],VELOR_CHECKOUT_TAX_POLICY);
+      const date=String(data.get('service date')||''), window=String(data.get('service window')||'');
+      const departureTime=String(data.get('departure')||'');
+      const offset=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',timeZoneName:'shortOffset'}).formatToParts(new Date(date+'T12:00:00Z')).find(p=>p.type==='timeZoneName')?.value;
+      const departure=new Date(date+'T'+departureTime+':00'+(offset==='GMT-4'?'-04:00':'-05:00'));
+      if(!quote||!Number.isFinite(departure.getTime())){setResult('Please check the service date and departure time.');return;}
+      const details={date,window,departure:departure.toISOString(),plate:String(data.get('plate and state')||''),state:String(data.get('state')||''),spaceNumber:String(data.get('space')||''),name:String(data.get('name')||''),email:String(data.get('email')||''),phone:String(data.get('phone')||''),vehicle:String(data.get('vehicle')||''),access:String(data.get('interior access')||''),notes:String(data.get('notes')||'')};
+      setPayment({quote,details});return;
+    }
     setBusy(true); setResult('');
     try {
       const response = await fetch('/api/contact/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
@@ -44,7 +84,8 @@ export default function VelorBooking() {
     } catch (error) { setResult(error instanceof Error ? error.message : 'Please call 203-941-0954.'); }
     finally { setBusy(false); }
   }
-  return <div className="vr-card"><h2>Book your Velor service.</h2><p>Choose one-time care or a monthly plan, then select your service date and Velor window. Online payment will be the final step once Velor checkout is enabled.</p>
+  if(payment&&checkout)return <div className="vr-card"><VelorPayment config={checkout} booking={payment}/></div>;
+  return <div className="vr-card"><h2>Book your Velor service.</h2><p>Choose one-time care or a monthly plan, then select your service date and Velor window. {checkout ? 'Standard one-time care can be paid online. Monthly plans and add-ons remain requests.' : 'Online payment will be the final step once Velor checkout is enabled.'}</p>
     {sent ? <p role="status">{result}</p> : <form onSubmit={submit} className="vr-form">
       <label>Booking type<select value={mode} onChange={e => { setMode(e.target.value as 'one-time' | 'monthly'); setExtras([]); }}><option value="one-time">One-time care</option><option value="monthly">Monthly plan — two visits per month</option></select></label>
       <label>Vehicle size<select value={size} onChange={e => setSize(Number(e.target.value))}>{sizes.map((s,i) => <option key={s.id} value={i}>{s.name} — {s.detail}</option>)}</select></label>
@@ -52,14 +93,14 @@ export default function VelorBooking() {
       {mode === 'one-time' && service > 0 && <fieldset className="vr-full"><legend>Optional add-ons</legend>{addons.map((a,i) => <label className="vr-check" key={a.name}><input type="checkbox" checked={extras.includes(i)} onChange={e => setExtras(e.target.checked ? [...extras,i] : extras.filter(v => v !== i))}/><span>{a.name} · ${a.price}<small>{a.scope}</small></span></label>)}</fieldset>}
       <label className="vr-full">Location<input value="96 Orange Street Garage, New Haven" readOnly/><small>Other properties: use the inquiry form below. Any parking benefit is confirmed with your appointment; standard parking rates otherwise apply.</small></label>
       <label>Service date<input name="service date" type="date" required min={new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })}/></label>
-      <label>Preferred service window<select name="service window" required defaultValue=""><option value="">Choose a window</option>{VELOR_WINDOWS.map(window => <option key={window.code} value={window.label}>{window.label}</option>)}</select></label>
-      <label>License plate + state<input name="plate and state" required maxLength={30}/></label><label>Space number<input name="space" required maxLength={30} placeholder="Enter “not yet parked” if needed"/></label>
+      <label>Preferred service window<select name="service window" required defaultValue=""><option value="">Choose a window</option>{VELOR_WINDOWS.map(window => <option key={window.code} value={paidEligible ? window.code : window.label}>{window.label}</option>)}</select></label>
+      <label>{paidEligible ? "License plate" : "License plate + state"}<input name="plate and state" required maxLength={30}/></label>{paidEligible && <><label>State<input name="state" defaultValue="CT" required maxLength={2} pattern="[A-Za-z]{2}"/></label><label>Expected departure (New Haven time)<input name="departure" type="time" required min="12:00"/><small>Choose a departure at or after the end of your selected window.</small></label></>}<label>Space number<input name="space" required maxLength={30} placeholder="Enter “not yet parked” if needed"/></label>
       <label>Vehicle make, model and color<input name="vehicle" required maxLength={120}/></label>
       <label>Interior access<select name="interior access" required><option value="">Choose an arrangement</option><option>Meet the Velor attendant</option><option>Please contact me to arrange key handoff</option>{(mode === 'one-time' ? service === 0 : planService === 0) && <option>Exterior only — no interior access needed</option>}</select></label>
       <label>Name<input name="name" autoComplete="name" required maxLength={100}/></label><label>Email<input name="email" type="email" autoComplete="email" required/></label><label>Phone<input name="phone" type="tel" autoComplete="tel" required/></label>
-      <label className="vr-check vr-full"><input type="checkbox" name="sms_consent" value="yes"/><span>I agree to receive service-related SMS messages from Express Parking &amp; Mobility, including Velor Car Care, about my booking, reminders, and service updates. Message frequency varies. Message and data rates may apply. Reply STOP to unsubscribe or HELP for assistance. Consent is not required to purchase. <a href="/privacy">Privacy Policy</a> | <a href="/sms-terms">SMS Terms</a>.</span></label>
+      {!paidEligible && <label className="vr-check vr-full"><input type="checkbox" name="sms_consent" value="yes"/><span>I agree to receive service-related SMS messages from Express Parking &amp; Mobility, including Velor Car Care, about my booking, reminders, and service updates. Message frequency varies. Message and data rates may apply. Reply STOP to unsubscribe or HELP for assistance. Consent is not required to purchase. <a href="/privacy">Privacy Policy</a> | <a href="/sms-terms">SMS Terms</a>.</span></label>}
       <label className="vr-full">Anything we should know?<textarea name="notes" rows={3} maxLength={2000} placeholder="Vehicle condition, access needs or fragrance request. No added fragrance is our default."/></label>
-      <div className="vr-full vr-total"><strong>{mode === 'monthly' ? `Plan total: $${total}/month` : `Service total: $${total}`}</strong><p>{mode === 'one-time' && extras.length ? `Includes up to ${extras.reduce((s,i) => s + addons[i].minutes, 0)} additional minutes of add-on work. ` : ''}{mode === 'monthly' ? 'Your monthly plan includes two scheduled visits for one registered vehicle. ' : ''}We confirm your service window and final payable amount, including any applicable tax, before payment. Parking is separate unless a location offer applies. Additional work requires your approval.</p></div>
+      <div className="vr-full vr-total"><strong>{mode === 'monthly' ? `Plan total: $${total}/month` : `Service total: $${total}`}</strong><p>{mode === 'one-time' && extras.length ? `Includes up to ${extras.reduce((s,i) => s + addons[i].minutes, 0)} additional minutes of add-on work. ` : ''}{mode === 'monthly' ? 'Your monthly plan includes two scheduled visits for one registered vehicle. ' : ''}{paidEligible ? "6.35% sales tax is added at checkout. Your booking is confirmed only after verified payment." : "We confirm your service window and final payable amount, including any applicable tax, before payment."} Parking is separate unless a location offer applies. Additional work requires your approval.</p></div>
       <label className="vr-check vr-full"><input type="checkbox" required/><span>I understand service is subject to the selected time window being available. Vehicle and space will be verified before work; private service photos document the condition and completed work.</span></label>
       <button className="vr-button" disabled={busy}>{busy ? 'Sending…' : mode === 'monthly' ? 'Continue with monthly plan' : 'Continue with this service'}</button><p className="vr-full" role="status">{result}</p>
     </form>}
