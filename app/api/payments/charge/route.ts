@@ -1,9 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createHash, createHmac } from "node:crypto";
 import { validPilot, PILOT_COOKIE } from "../../../lib/payment-pilot";
 import { hasParkingDatabase, supabaseRequest } from "../../../lib/supabase-rest";
 import { GRANT_GARAGE, normalizePlate, normalizeSpaceNumber, optionByCode, extensionOptionByCode } from "../../../lib/self-pay";
 import { velorCheckoutQuote, VELOR_CHECKOUT_TAX_POLICY } from "../../../lib/velor-checkout-pricing";
+import { recordWebSmsOptIn, VELOR_SMS_DISCLOSURE_VERSION } from "../../../lib/sms-consent";
+import { sendVelorBookingConfirmation } from "../../../lib/velor-sms";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -138,9 +140,14 @@ export async function POST(request: Request) {
       if(plate.length<2||!space||!(/^[A-Z]{2}$/).test(state)||!body.vehicle.trim()||(!quote.code.endsWith('-exterior')&&!['Meet the Velor attendant','Please contact me to arrange key handoff'].includes(access))||(!!body.email.trim()&&!(/^[^\s@]+@[^\s@]+\.[^\s@]+$/).test(body.email.trim()))||body.phone.replace(/\D/g,"").length<10||!(/^\d{4}-\d{2}-\d{2}$/).test(body.date)||!Number.isFinite(Date.parse(body.departure)))return invalid();
       const reserved=await supabaseRequest<boolean>("rpc/reserve_velor_iframe_attempt",{method:"POST",body:JSON.stringify({p_id:attemptId,p_method:paymentMethod,p_hash:createHash("sha256").update(cancellationSecret).digest("hex"),p_service:quote.code,p_label:quote.name,p_subtotal:quote.subtotalCents,p_tax:quote.taxCents,p_date:body.date,p_window:body.window,p_plate:plate,p_state:state,p_space:space,p_name:body.name.trim(),p_email:body.email.trim(),p_phone:body.phone.trim(),p_vehicle:body.vehicle,p_access:access,p_departure:body.departure,p_notes:body.notes})});
       if(reserved!==true)return NextResponse.json({error:"Window unavailable or payment already pending. No new charge was submitted."},{status:409});
+      if(body.smsConsent==="yes"){
+        try { await recordWebSmsOptIn({phone:body.phone,program:"velor_service",sourceForm:"velor",serviceReference:attemptId,disclosureVersion:VELOR_SMS_DISCLOSURE_VERSION}); }
+        catch { console.error("Velor SMS consent could not be recorded"); }
+      }
       const payment=await chargePayment(token,quote.amountCents,attemptId,velocityIp,"Velor Car Care - "+quote.name);
       const accepted=await supabaseRequest<boolean>("rpc/record_velor_iframe_charge",{method:"POST",body:JSON.stringify({p_id:attemptId,p_charge:payment.paymentId})});
       if(accepted!==true)return NextResponse.json({error:"Payment requires reconciliation."},{status:409});
+      if(paymentMethod!=="apple" && body.smsConsent==="yes") after(()=>sendVelorBookingConfirmation(attemptId));
       return NextResponse.json({...payment,status:"succeeded",sessionId:attemptId,requiresFinalization:paymentMethod==="apple"});
     }
 
