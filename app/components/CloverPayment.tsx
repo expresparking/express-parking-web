@@ -13,6 +13,7 @@ type Clover = {
 };
 type CloverWindow = Window & { Clover?: new (key: string, options: { merchantId: string }) => Clover };
 type Props = {
+  brand?: "velor";
   publicKey: string;
   merchantId: string;
   environment: "sandbox" | "production";
@@ -157,9 +158,9 @@ export default function CloverPayment(props: Props) {
   }
   const button = { width: "100%", minWidth: 200, maxWidth: 300, minHeight: 44, height: 44, marginBottom: 12, pointerEvents: busy || locked.current ? "none" as const : "auto" as const };
   const field = { minHeight: 48, border: "1px solid #d1d5db", borderRadius: 8, marginBottom: 12 };
-  return <section ref={host}>
+  return <section ref={host} className={props.brand==="velor"?"velor-clover-payment":undefined}>
     <Script src={environment === "production" ? "https://checkout.clover.com/sdk.js" : "https://checkout.sandbox.dev.clover.com/sdk.js"} strategy="afterInteractive" onReady={initialize} onError={() => setError("Unable to load payment.")}/>
-    <h2>Secure payment</h2><p>Total: ${(amountCents / 100).toFixed(2)}</p>
+    {props.brand==="velor"&&<style>{`.velor-clover-payment{max-width:540px;margin:0 auto;padding-bottom:100px}.velor-clover-payment p{margin:6px 0}.velor-clover-payment [id^="express-clover-"] iframe{display:block;width:100%;max-width:100%;height:48px;border:0}.velor-clover-payment .self-pay-submit{background:#123c30!important;color:white!important;min-height:48px;width:100%}.velor-clover-payment .self-pay-submit:disabled{opacity:.55}`}</style>}<h2>Secure payment</h2><p>Total: ${(amountCents / 100).toFixed(2)}</p>
     <div id="express-clover-apple" style={button}/>
     <div id="express-clover-google" style={button}/>
     <p>Card number</p><div id="express-clover-number" style={field}/>
