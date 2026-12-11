@@ -35,6 +35,7 @@ export function VelorPayment({ config, booking }: { config: CheckoutConfig; book
     // Remove the draft before dispatch, so refresh cannot re-submit a payment.
     try { sessionStorage.setItem('velor-payment-reference',attempt.current.id); sessionStorage.removeItem('velor-checkout-draft'); } catch { /* existing attempt guard still applies */ }
     const r=await fetch('/api/payments/charge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...booking.details,division:'velor',serviceCode:booking.quote.code,expectedAmountCents:booking.quote.amountCents,token,paymentMethod:method,attemptId:attempt.current.id,cancellationSecret:attempt.current.secret})});
+    console.info('Velor payment response', { status: r.status, reference: attempt.current.id });
     const b=await r.json(); if(!r.ok||b.status!=='succeeded'||b.sessionId!==attempt.current.id)throw new Error('Payment not confirmed');
   }}
   finalizeApple={async()=>{const {response,result}=await action('finalize');if(!response.ok||!result.success)throw new Error('Payment not finalized');}}
