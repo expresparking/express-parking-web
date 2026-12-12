@@ -11,7 +11,7 @@ export async function sendVelorBookingConfirmation(id:string):Promise<void>{
     if(rows.length!==1)return;
     const b=rows[0];
     const date=new Intl.DateTimeFormat("en-US",{dateStyle:"medium",timeZone:"UTC"}).format(new Date(b.service_date+"T12:00:00Z"));
-    const sid=await sendSms({phone:b.phone,message:"Express Parking & Mobility - Velor Car Care: Booking confirmed. "+b.service_name+", "+date+", "+b.window_label+". Grant Garage, 96 Orange St, New Haven. Paid $"+(b.amount_cents/100).toFixed(2)+". Ref: "+b.booking_id+". Parking separate. Reply STOP to opt out."});
+    const sid=await sendSms({phone:b.phone,message:"Express Parking & Mobility - Velor Car Care: Booking confirmed. "+b.service_name+", "+date+", "+b.window_label+". Grant Garage, 96 Orange St, New Haven. Paid $"+(b.amount_cents/100).toFixed(2)+". Ref: "+b.booking_id+". Parking separate. Thank you for choosing Velor and helping conserve water. Reply STOP to opt out."});
     await supabaseRequest("velor_bookings?id=eq."+id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({confirmation_sms_sent_at:new Date().toISOString(),confirmation_sms_sid:sid})});
   } catch(error){
     // Never fail payment or automatically retry an uncertain provider request.
