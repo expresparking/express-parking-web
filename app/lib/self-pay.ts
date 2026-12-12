@@ -81,23 +81,14 @@ export function getParkingOptions(now = new Date()): ParkingOption[] {
   const time = parts.hour * 60 + parts.minute;
   const eveningStart = 17 * 60;
   const eveningEnd = (parts.weekday === 5 || parts.weekday === 6)
-    ? easternDate(parts, 2, 0, 1)
+    ? easternDate(parts, 22)
     : easternDate(parts, 21);
   const morningEnd = easternDate(parts, 9);
   const dayEnd = easternDate(parts, 17);
 
   // Overnight tariff before the 6 AM daytime start, with exit by 9 AM.
-  // Early Saturday/Sunday mornings retain Friday/Saturday's 2 AM evening cutoff.
   if (time < 6 * 60) {
-    const afterLateEvening = time >= 2 * 60 || (parts.weekday !== 0 && parts.weekday !== 6);
     const options: ParkingOption[] = [];
-    if (!afterLateEvening && time < 2 * 60) {
-      options.push({
-        code: "evening", label: "Evening",
-        detail: "Exit by 2 AM", amountCents: 1000,
-        expiresAt: easternDate(parts, 2).toISOString(),
-      });
-    }
     options.push({
       code: "overnight", label: "Overnight",
       detail: "Exit by 9 AM", amountCents: 2000,
@@ -132,11 +123,11 @@ export function getParkingOptions(now = new Date()): ParkingOption[] {
     // Round a partial daytime hour up; cap daytime at $20.
     const daytimeHours = Math.ceil((dayEnd.getTime() - now.getTime()) / 3_600_000);
     const eveningDeparture = (parts.weekday === 5 || parts.weekday === 6)
-      ? easternDate(parts, 2, 0, 1)
+      ? easternDate(parts, 22)
       : easternDate(parts, 21);
     options.push({
       code: "day-evening", label: "Day + Evening",
-      detail: `Daytime plus $10 evening; exit by ${parts.weekday === 5 || parts.weekday === 6 ? "2 AM" : "9 PM"}`,
+      detail: `Daytime plus $10 evening; exit by ${parts.weekday === 5 || parts.weekday === 6 ? "10 PM" : "9 PM"}`,
       amountCents: Math.min(2000, daytimeHours * 500) + 1000,
       expiresAt: eveningDeparture.toISOString(),
     });
@@ -147,7 +138,7 @@ export function getParkingOptions(now = new Date()): ParkingOption[] {
   if (now < eveningEnd) {
     options.push({
       code: "evening", label: "Evening",
-      detail: parts.weekday === 5 || parts.weekday === 6 ? "Exit by 2 AM" : "Exit by 9 PM",
+      detail: parts.weekday === 5 || parts.weekday === 6 ? "Exit by 10 PM" : "Exit by 9 PM",
       amountCents: 1000, expiresAt: eveningEnd.toISOString(),
     });
   }
