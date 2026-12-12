@@ -18,3 +18,14 @@ export async function sendVelorBookingConfirmation(id:string):Promise<void>{
     console.error("Velor booking SMS not confirmed",{providerCode:error instanceof SmsRequestError?error.providerCode:null});
   }
 }
+
+/** Claim once, after completed quality inspection, with current SMS consent. */
+export async function sendVelorCompletion(id:string):Promise<void>{
+ if(process.env.VERCEL_ENV!=="production" || process.env.SUPABASE_URL?.trim().replace(/\/+$/,"").replace(/\/rest\/v1$/i,"")!=="https://yhfypsgscynmgxlelvyf.supabase.co")return;
+ try{
+ const rows=await supabaseRequest<Booking[]>("rpc/claim_velor_completion_sms",{method:"POST",body:JSON.stringify({p_id:id})});
+ if(rows.length!==1)return;
+ const sid=await sendSms({phone:rows[0].phone,message:"Express Parking & Mobility - VELOR: Your vehicle is ready! Your car care service is complete and has passed our quality inspection. Thank you for choosing Velor and helping conserve water. A cleaner car. A greener tomorrow. Reply STOP to opt out."});
+ await supabaseRequest("velor_bookings?id=eq."+id,{method:"PATCH",headers:{Prefer:"return=minimal"},body:JSON.stringify({completion_sms_sent_at:new Date().toISOString(),completion_sms_sid:sid})});
+ }catch(error){console.error("Velor completion SMS not confirmed",{providerCode:error instanceof SmsRequestError?error.providerCode:null});}
+}
