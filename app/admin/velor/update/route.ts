@@ -10,6 +10,7 @@ export async function POST(req:NextRequest){
  if(req.headers.get("origin")!=="https://www.expresparking.com"||process.env.VERCEL_ENV!=="production")return new NextResponse("Forbidden",{status:403});
  const f=await req.formData();const id=String(f.get("id")||"");const action=String(f.get("action")||"");
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return new NextResponse("Invalid booking",{status:400});
+ if(action==="completion_sms"){if(f.get("confirm")!=="yes")return new NextResponse("Confirm before sending.",{status:400});await sendVelorCompletion(id);return NextResponse.redirect("https://www.expresparking.com/admin/velor",303);}
  if(action==="sms"){const kind=String(f.get("kind")||"");if(f.get("confirm")!=="yes"||!["reminder","access","underway"].includes(kind))return new NextResponse("Confirm the message before sending.",{status:400});const result=await sendVelorManualSms(id,kind);return NextResponse.redirect("https://www.expresparking.com/admin/velor?sms="+result,303);}
  let filter="id=eq."+id+"&status=eq.paid&paid_at=not.is.null&clover_payment_id=not.is.null";let patch:Record<string,string>={};
  if(action==="assign"){const employee=String(f.get("employee")||"").trim(),space=String(f.get("space")||"").trim();if(!employee||employee.length>80||!space||space.length>40||/^(NOT PARKED)$/i.test(space))return new NextResponse("Enter employee and actual parking space",{status:400});filter+="&service_status=eq.scheduled";patch={assigned_employee:employee,space_number:space};}
