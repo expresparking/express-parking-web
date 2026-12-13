@@ -33,8 +33,8 @@ export default function ParkingLandingPage() {
       <div className="shell parking-landing-grid refined-parking-hero-grid">
         <div className="refined-parking-hero-copy">
           <span className="parking-hero-kicker">Parking Management &amp; Services</span>
-          <h1>Parking operations built around the property.</h1>
-          <p>Express Parking manages commercial garages, surface lots, daily and monthly parking, valet operations, payment systems, and vehicle access with direct local accountability.</p>
+          <h1>Your property. Our parking expertise.</h1>
+          <p>Garages, lots, valet and payment systems. Managed locally.</p>
           <div className="button-row refined-hero-actions">
             <Link className="button button-primary" href="/contact">Partner with Express <ArrowIcon /></Link>
             <Link className="button button-quiet" href="/find-parking">Find Parking Locations <ArrowIcon /></Link>
@@ -48,7 +48,7 @@ export default function ParkingLandingPage() {
       <div className="shell">
         <div className="parking-sector-heading">
           <span className="parking-sector-kicker">Target Sectors</span>
-          <h2>Parking expertise across the sectors we serve.</h2>
+          <h2>Industries we serve.</h2>
         </div>
         <div className="parking-sector-grid">
           {sectors.map(([number,title,copy,image]) => <article className="parking-sector-card parking-sector-card-with-photo" key={title}><img className="parking-sector-photo" src={`/images/sector-${image}.webp`} alt={`Illustrative ${title.toLowerCase()} parking environment`} width={1536} height={1024} loading="lazy" decoding="async" /><div className="parking-sector-card-copy"><span className="parking-sector-number">{number}</span><h3>{title}</h3><p>{copy}</p></div></article>)}
@@ -58,11 +58,11 @@ export default function ParkingLandingPage() {
 
     <section className="section shell parking-intro" id="capabilities">
       <div><span className="eyebrow"><span className="eyebrow-line" />Operating Scope</span><h2>One parking operator.<br /><em>Multiple property environments.</em></h2></div>
-      <div><p>From a downtown garage to a healthcare campus, residential property, hotel, office building, or event venue, the operating fundamentals remain clear: control access, serve the parker, protect revenue, and report the operation.</p><div className="parking-capabilities">{capabilities.map(item => <span key={item}><CheckIcon />{item}</span>)}</div></div>
+      <div><p>Access, customer service and revenue control.</p><div className="parking-capabilities">{capabilities.map(item => <span key={item}><CheckIcon />{item}</span>)}</div></div>
     </section>
 
     <section className="section shell parking-local-proof" id="locations">
-      <div className="parking-local-copy"><span className="eyebrow"><span className="eyebrow-line" />Express in Operation</span><h2>Local experience, not a remote operating model.</h2><p>Express Parking has operated in Connecticut since 2004. Our approach combines hands-on local accountability with the operating controls property owners expect from a professional parking manager.</p><div className="parking-local-facts"><span><b>20+</b> Years operating</span><span><b>CT</b> Local accountability</span><span><b>96</b> Orange Street</span></div><Link className="button button-quiet" href="/find-parking">View operating locations <ArrowIcon /></Link></div>
+      <div className="parking-local-copy"><span className="eyebrow"><span className="eyebrow-line" />Express in Operation</span><h2>Local experience, not a remote operating model.</h2><p>Connecticut parking experts since 2004.</p><div className="parking-local-facts"><span><b>20+</b> Years operating</span><span><b>CT</b> Local accountability</span><span><b>96</b> Orange Street</span></div><Link className="button button-quiet" href="/find-parking">View operating locations <ArrowIcon /></Link></div>
     </section>
   </main>;
 }
