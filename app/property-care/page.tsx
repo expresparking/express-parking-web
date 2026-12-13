@@ -26,8 +26,8 @@ export default function PropertyCarePage() {
         <div className="shell">
           <span className="property-care-brand">EXPRESS PROPERTY CARE</span>
           <h1>Local oversight when you cannot be there.</h1>
-          <p className="hero-lede">Physical building support for independent and absentee property owners.</p>
-          <p>Express provides boots-on-the-ground access, routine checks, minor upkeep, documentation, vendor coordination, and local response.</p>
+          <p className="hero-lede">Local support for property owners.</p>
+          
           <div className="button-row"><Link className="button property-care-button" href="/property-care/report">Report a Property Issue →</Link></div>
           <p className="property-care-phone">Property Care: <a href="tel:+12039410954"><strong>203-941-0954 • Ext. 2</strong></a></p>
         </div>
@@ -38,7 +38,7 @@ export default function PropertyCarePage() {
           <div className="section-heading">
             <span className="eyebrow" style={{ color: propertyAccent }}>PROPERTY OVERSIGHT</span>
             <h2>Your property. Our local presence.</h2>
-            <p>Designed for owners who manage the investment but need a trusted local point of contact for what happens on the ground.</p>
+            
           </div>
           <div className="owner-proof-grid">
             {services.map(([title, copy], i) => (
