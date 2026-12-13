@@ -24,14 +24,14 @@ export default function FindParkingPage() {
       <div className="coach-parking-card">
         <span className="coach-kicker">96 ORANGE STREET / NEW HAVEN</span>
         <h2>Tour &amp; coach buses.<br />Park overnight. Refresh for the road.</h2>
-        <p className="coach-lead">For operators bringing groups to New Haven tours, Yale campus visits, athletic trips and other group events.</p>
+        
         <div className="coach-service-grid">
-          <article><h3>Overnight Coach Parking</h3><p>Advance reservations with confirmed vehicle fit, space, and arrival/departure arrangements. Coach parking is separately quoted.</p></article>
-          <article><h3>Parking + Cabin Refresh</h3><p>Add trash collection, aisle and floor cleaning, accessible surfaces, and interior glass while the coach is parked.</p></article>
-          <article><h3>Additional Coach Cleaning</h3><p>Upholstery spots, luggage compartments, and suitable exterior cleaning are quoted separately after assessment.</p></article>
+          <article><h3>Overnight Parking</h3></article>
+          <article><h3>Interior Cleaning</h3></article>
+          <article><h3>Exterior Cleaning</h3></article>
         </div>
-        <p className="coach-note">Provide bus count, length, width, total height including roof equipment, arrival/departure times, and cleaning needs. Every booking requires fit and access confirmation. No walk-in coach availability is guaranteed.</p>
-        <div className="button-row"><Link className="coach-button" href="/contact">Request Coach Parking <ArrowIcon /></Link></div>
+        <p className="coach-note">Advance reservation and vehicle clearance confirmation required.</p><details><summary>Learn more</summary><p>Provide bus count, dimensions including roof equipment, arrival/departure times and cleaning needs. Parking and cleaning are quoted after assessment.</p></details>
+        <div className="button-row"><Link className="coach-button" href="/contact">Reserve Bus Parking &amp; Cleaning <ArrowIcon /></Link></div>
       </div>
     </section>
 
