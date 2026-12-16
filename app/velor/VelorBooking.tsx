@@ -28,13 +28,14 @@ export function VelorPayment({ config, booking }: { config: CheckoutConfig; book
     return {response,result};
   }
   if(complete)return <div role="status"><h2 id="velor-checkout" ref={checkoutHeading} tabIndex={-1} style={{scrollMarginTop:120}}>Payment verified — Velor booking confirmed</h2><p>{booking.quote.name} · {booking.details.date} · {VELOR_WINDOWS.find(w=>w.code===booking.details.window)?.label}</p><p>Paid: ${(booking.quote.amountCents/100).toFixed(2)}</p><p>Booking reference: {attempt.current?.id}</p><p>{booking.details.smsConsent==='yes'?'A booking confirmation text will be requested. ':''}Save this confirmation. Contact 203-941-0954 for assistance.</p></div>;
-  return <div><h2 id="velor-checkout" ref={checkoutHeading} tabIndex={-1} style={{scrollMarginTop:120}}>Velor secure checkout</h2><h3>Review booking</h3><p>{booking.quote.name} · {booking.details.date} · {VELOR_WINDOWS.find(w=>w.code===booking.details.window)?.label}</p><p>Service: ${(booking.quote.subtotalCents/100).toFixed(2)} · Tax: ${(booking.quote.taxCents/100).toFixed(2)}</p><p>Parking is separate. Keep your vehicle available for the full selected window. Do not leave keys unattended.</p><CloverPayment {...config} environment="production" amountCents={booking.quote.amountCents}
+  return <div><h2 id="velor-checkout" ref={checkoutHeading} tabIndex={-1} style={{scrollMarginTop:120}}>Velor secure checkout</h2><h3>Review booking</h3><p>{booking.quote.name} · {booking.details.date} · {VELOR_WINDOWS.find(w=>w.code===booking.details.window)?.label}</p><p>Service: ${(booking.quote.subtotalCents/100).toFixed(2)} · Tax: ${(booking.quote.taxCents/100).toFixed(2)}</p><p>Parking is separate. Keep your vehicle available for the full selected window. Do not leave keys unattended.</p><CloverPayment brand="velor" {...config} environment="production" amountCents={booking.quote.amountCents}
   charge={async(token,method)=>{
     if(attempt.current)throw new Error('Payment already submitted');
     attempt.current={id:crypto.randomUUID(),secret:Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')};
     // Remove the draft before dispatch, so refresh cannot re-submit a payment.
     try { sessionStorage.setItem('velor-payment-reference',attempt.current.id); sessionStorage.removeItem('velor-checkout-draft'); } catch { /* existing attempt guard still applies */ }
     const r=await fetch('/api/payments/charge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...booking.details,division:'velor',serviceCode:booking.quote.code,expectedAmountCents:booking.quote.amountCents,token,paymentMethod:method,attemptId:attempt.current.id,cancellationSecret:attempt.current.secret})});
+    console.info('Velor payment response', { status: r.status, reference: attempt.current.id });
     const b=await r.json(); if(!r.ok||b.status!=='succeeded'||b.sessionId!==attempt.current.id)throw new Error('Payment not confirmed');
   }}
   finalizeApple={async()=>{const {response,result}=await action('finalize');if(!response.ok||!result.success)throw new Error('Payment not finalized');}}
