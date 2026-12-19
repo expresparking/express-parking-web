@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createHash,timingSafeEqual } from "node:crypto";
+import { staffRole } from "../../../lib/ops-auth";
 import { supabaseRequest } from "../../../lib/supabase-rest";
 import { sendVelorCompletion, sendVelorManualSms } from "../../../lib/velor-sms";
 export const runtime="nodejs";
 export async function POST(req:NextRequest){
- const secret=process.env.VELOR_STAFF_PASSWORD;
- const hash=(v:string)=>createHash("sha256").update(v).digest();
- if(!secret||secret.length<20||!timingSafeEqual(hash(req.headers.get("authorization")||""),hash("Basic "+Buffer.from("velor:"+secret).toString("base64"))))return new NextResponse("Unauthorized",{status:401});
+ if(!staffRole(req.headers.get("authorization")))return new NextResponse("Unauthorized",{status:401});
  if(req.headers.get("origin")!=="https://www.expresparking.com"||process.env.VERCEL_ENV!=="production")return new NextResponse("Forbidden",{status:403});
  const f=await req.formData();const id=String(f.get("id")||"");const action=String(f.get("action")||"");
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return new NextResponse("Invalid booking",{status:400});

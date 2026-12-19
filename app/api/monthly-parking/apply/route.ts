@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHmac } from "node:crypto";
+import { supabaseRequest } from "../../../lib/supabase-rest";
 import { applicationFields, monthlyLocations, validateMonthlyApplication, monthlyBillingQuote, displayMoney, billingPreferences } from "../../../lib/monthly-parking";
 
 export const runtime = "nodejs";
@@ -25,6 +26,12 @@ export async function POST(request: Request) {
     const quote = monthlyBillingQuote(application.location, application.startDate);
     if (!quote) return NextResponse.json({error:"Invalid start date."}, {status:400});
     const details = application as Record<string, unknown>;
+    const ip=request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+    const rateSecret=process.env.PARKING_SUPABASE_CRON_SECRET;
+    if(!ip||!rateSecret)return NextResponse.json({error:"Application service unavailable. Please call 203-941-0954."},{status:503});
+    const keyHash=createHmac("sha256",rateSecret).update("monthly-application:"+ip).digest("hex");
+    if(await supabaseRequest<boolean>("rpc/claim_monthly_application",{method:"POST",body:JSON.stringify({p_hash:keyHash})})!==true)return NextResponse.json({error:"Too many requests. Please try again later."},{status:429});
+    await supabaseRequest("monthly_parking_applications",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({reference,location:application.location,monthly_cents:quote.monthlyCents,requested_start:application.startDate,name:details.name,email:details.email,phone:details.phone,plate:details.plate,plate_state:details.state,make:details.make,model:details.model,color:details.color,billing_preference:application.billingPreference})});
     const text = [
       "New monthly parking application — pending review", "Reference: " + reference,
       "Received: " + new Date().toISOString(), "Location: " + location.name, "Monthly rate (tax included): $" + location.rate,
@@ -42,11 +49,12 @@ export async function POST(request: Request) {
       method:"POST", headers:{Authorization:"Bearer " + apiKey, "Content-Type":"application/json"},
       body:JSON.stringify({from:process.env.FROM_EMAIL || "Express Website <website@expresparking.com>", to:[notifyEmail], reply_to:details.email, subject:"Monthly parking application — " + reference, text}),
       signal:AbortSignal.timeout(15000),
-    });
-    if (!response.ok) {
-      const failure = await response.json().catch(() => ({}));
-      console.error("Monthly application email rejected", response.status, typeof failure.name === "string" ? failure.name : "unknown");
-      return NextResponse.json({error:"Unable to receive your application right now. Please call 203-941-0954."}, {status:502});
+    }).catch(() => null);
+    if (!response?.ok) {
+      const failure = response ? await response.json().catch(() => ({})) : {};
+      console.error("Monthly application email rejected", response?.status ?? "network", typeof failure.name === "string" ? failure.name : "unknown");
+      // The application is already safely queued for manager review.
+      return NextResponse.json({reference}, {status:201});
     }
     return NextResponse.json({reference}, {status:201});
   } catch {
