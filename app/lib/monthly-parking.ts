@@ -34,7 +34,7 @@ export function validateMonthlyApplication(input: unknown) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0,10) !== startDate || startDate < localToday()) return null;
   const billingPreference = body.billingPreference;
   if (billingPreference !== "manual" && billingPreference !== "automatic") return null;
-  return { location: body.location, startDate, billingPreference, ...details, plate: details.plate.toUpperCase(), state: details.state.toUpperCase(), acknowledged: true };
+  return { ...details, location: body.location, startDate, billingPreference: billingPreference as BillingPreference, plate: details.plate.toUpperCase(), state: details.state.toUpperCase(), acknowledged: true };
 }
 
 // Calendar-month billing: count the requested start day and all remaining days.
