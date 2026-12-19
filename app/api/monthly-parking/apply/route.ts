@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
+import { applicationFields, monthlyLocations, validateMonthlyApplication } from "../../../lib/monthly-parking";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function POST(request: Request) {
+  try {
+    if (!request.headers.get("content-type")?.includes("application/json")) return NextResponse.json({error:"Invalid submission."}, {status:415});
+    const origin = request.headers.get("origin");
+    if (origin && origin !== new URL(request.url).origin) return NextResponse.json({error:"Invalid submission."}, {status:403});
+    const raw = await request.text();
+    if (raw.length > 8192) return NextResponse.json({error:"Submission too large."}, {status:413});
+    let data: unknown;
+    try { data = JSON.parse(raw); } catch { return NextResponse.json({error:"Invalid submission."}, {status:400}); }
+    const application = validateMonthlyApplication(data);
+    if (!application) return NextResponse.json({error:"Please check your contact details, vehicle information and requested start date."}, {status:400});
+
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) return NextResponse.json({error:"Online applications are temporarily unavailable. Call 203-941-0954."}, {status:503});
+    const notifyEmail = process.env.MONTHLY_PARKING_NOTIFY_EMAIL || "nebyat@expresparking.com";
+    const reference = "MP-" + randomUUID().slice(0,8).toUpperCase();
+    const location = monthlyLocations[application.location];
+    const details = application as Record<string, unknown>;
+    const text = [
+      "New monthly parking application — pending review", "Reference: " + reference,
+      "Received: " + new Date().toISOString(), "Location: " + location.name, "Monthly rate: $" + location.rate,
+      "Requested start: " + application.startDate, "",
+      ...applicationFields.map(field => field.label + ": " + details[field.name]),
+      "", "Applicant acknowledged that approval and availability are required. No payment or permit has been issued.",
+      "Next step: contact the applicant to confirm availability, enrollment terms and payment instructions."
+    ].join("\n");
+    const response = await fetch("https://api.resend.com/emails", {
+      method:"POST", headers:{Authorization:"Bearer " + apiKey, "Content-Type":"application/json"},
+      body:JSON.stringify({from:"Express Website <website@expresparking.com>", to:[notifyEmail], reply_to:details.email, subject:"Monthly parking application — " + reference, text}),
+      signal:AbortSignal.timeout(15000),
+    });
+    if (!response.ok) {
+      console.error("Monthly application email rejected", response.status);
+      return NextResponse.json({error:"Unable to receive your application right now. Please call 203-941-0954."}, {status:502});
+    }
+    return NextResponse.json({reference}, {status:201});
+  } catch {
+    return NextResponse.json({error:"Unable to receive your application right now. Please call 203-941-0954."}, {status:500});
+  }
+}
