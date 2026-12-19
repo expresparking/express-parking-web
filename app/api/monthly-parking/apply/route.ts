@@ -29,13 +29,13 @@ export async function POST(request: Request) {
       "New monthly parking application — pending review", "Reference: " + reference,
       "Received: " + new Date().toISOString(), "Location: " + location.name, "Monthly rate: $" + location.rate,
       "Requested start: " + application.startDate,
-      "Estimated first payment (before applicable taxes/adjustments): " + displayMoney(quote.firstPaymentCents),
+      "Full first month's base rate (no proration; before applicable taxes): " + displayMoney(quote.firstPaymentCents),
       "First billing period: " + quote.periodStart + " through " + quote.periodEnd,
       "Next monthly payment: " + displayMoney(quote.monthlyCents) + " due " + quote.nextDueDate,
       "Billing preference: " + billingPreferences[application.billingPreference],
       "No automatic charge authorization was collected.", "",
       ...applicationFields.map(field => field.label + ": " + details[field.name]),
-      "", "Applicant acknowledged that approval and availability are required. No payment or permit has been issued.",
+      "", "Applicant acknowledged full calendar-month billing with no proration, and that approval and availability are required. No payment or permit has been issued.",
       "Next step: contact the applicant to confirm availability, enrollment terms and payment instructions."
     ].join("\n");
     const response = await fetch("https://api.resend.com/emails", {

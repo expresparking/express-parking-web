@@ -37,22 +37,20 @@ export function validateMonthlyApplication(input: unknown) {
   return { ...details, location: body.location, startDate, billingPreference: billingPreference as BillingPreference, plate: details.plate.toUpperCase(), state: details.state.toUpperCase(), acknowledged: true };
 }
 
-// Calendar-month billing: count the requested start day and all remaining days.
+// Calendar-month billing: the full monthly rate applies regardless of start day.
 export function monthlyBillingQuote(location: MonthlyLocation, startDate: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) return null;
   const date = new Date(startDate + "T00:00:00Z");
   if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== startDate) return null;
-  const year = date.getUTCFullYear(), month = date.getUTCMonth(), day = date.getUTCDate();
+  const month = date.getUTCMonth();
   const last = new Date(date.getTime());
   last.setUTCMonth(month + 1, 0);
   const next = new Date(date.getTime());
   next.setUTCMonth(month + 1, 1);
-  const daysInMonth = last.getUTCDate();
-  const billableDays = daysInMonth - day + 1;
   const monthlyCents = monthlyLocations[location].rate * 100;
   return {
-    firstPaymentCents: Math.round(monthlyCents * billableDays / daysInMonth),
-    monthlyCents, billableDays, daysInMonth,
+    firstPaymentCents: monthlyCents,
+    monthlyCents,
     periodStart: startDate, periodEnd: last.toISOString().slice(0, 10),
     nextDueDate: next.toISOString().slice(0, 10),
   };
