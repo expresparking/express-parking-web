@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { applicationFields, monthlyLocations, validateMonthlyApplication } from "../../../lib/monthly-parking";
+import { applicationFields, monthlyLocations, validateMonthlyApplication, monthlyBillingQuote, displayMoney, billingPreferences } from "../../../lib/monthly-parking";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,11 +22,18 @@ export async function POST(request: Request) {
     const notifyEmail = process.env.MONTHLY_PARKING_NOTIFY_EMAIL || "nebyat@expresparking.com";
     const reference = "MP-" + randomUUID().slice(0,8).toUpperCase();
     const location = monthlyLocations[application.location];
+    const quote = monthlyBillingQuote(application.location, application.startDate);
+    if (!quote) return NextResponse.json({error:"Invalid start date."}, {status:400});
     const details = application as Record<string, unknown>;
     const text = [
       "New monthly parking application — pending review", "Reference: " + reference,
       "Received: " + new Date().toISOString(), "Location: " + location.name, "Monthly rate: $" + location.rate,
-      "Requested start: " + application.startDate, "",
+      "Requested start: " + application.startDate,
+      "Estimated first payment (before applicable taxes/adjustments): " + displayMoney(quote.firstPaymentCents),
+      "First billing period: " + quote.periodStart + " through " + quote.periodEnd,
+      "Next monthly payment: " + displayMoney(quote.monthlyCents) + " due " + quote.nextDueDate,
+      "Billing preference: " + billingPreferences[application.billingPreference],
+      "No automatic charge authorization was collected.", "",
       ...applicationFields.map(field => field.label + ": " + details[field.name]),
       "", "Applicant acknowledged that approval and availability are required. No payment or permit has been issued.",
       "Next step: contact the applicant to confirm availability, enrollment terms and payment instructions."

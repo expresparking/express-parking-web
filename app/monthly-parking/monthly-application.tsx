@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { applicationFields, monthlyLocations, localToday, isMonthlyLocation } from "../lib/monthly-parking";
+import { applicationFields, monthlyLocations, localToday, isMonthlyLocation, monthlyBillingQuote, displayMoney, billingPreferences } from "../lib/monthly-parking";
 import type { MonthlyLocation } from "../lib/monthly-parking";
 
 export default function MonthlyApplication({ initialLocation }: { initialLocation: MonthlyLocation }) {
@@ -10,7 +10,9 @@ export default function MonthlyApplication({ initialLocation }: { initialLocatio
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [reference, setReference] = useState("");
+  const [startDate, setStartDate] = useState("");
   const selected = monthlyLocations[location];
+  const quote = startDate >= localToday() ? monthlyBillingQuote(location, startDate) : null;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,14 +48,18 @@ export default function MonthlyApplication({ initialLocation }: { initialLocatio
         <h2>Application received</h2><p>Your reference: <strong>{reference}</strong></p>
         <p>Our team will contact you to confirm availability, enrollment terms and payment instructions. No payment has been collected and your space is not yet reserved.</p>
         <Link className="button button-primary" href="/find-parking">Return to parking locations</Link>
-      </div> : <form onSubmit={submit}>
+      </div> : <form method="post" onSubmit={submit}>
         <div className="monthly-form-heading"><h2>Monthly parking application</h2><p>{selected.name} · ${selected.rate}/month</p></div>
         <h3>Contact &amp; vehicle details</h3>
         <div className="monthly-fields">
           {applicationFields.map(field => <label key={field.name}>{field.label}
             <input name={field.name} type={"type" in field ? field.type : "text"} autoComplete={"autoComplete" in field ? field.autoComplete : undefined} maxLength={field.maxLength} required={field.required} />
           </label>)}
-          <label>Requested start date<input name="startDate" type="date" min={localToday()} required /></label>
+          <label>Requested start date<input name="startDate" type="date" min={localToday()} value={startDate} onChange={event => setStartDate(event.target.value)} required /></label>
+        </div>
+        <div className="monthly-billing"><h3>Monthly billing</h3><p>Payments are due on the 1st of each month. Your first payment is prorated from your approved start date through the end of that month.</p>
+          {quote && <div className="monthly-quote" aria-live="polite"><div><span>Estimated first payment ({quote.billableDays} of {quote.daysInMonth} days)</span><strong>{displayMoney(quote.firstPaymentCents)}</strong></div><div><span>Next payment due {quote.nextDueDate}</span><strong>{displayMoney(quote.monthlyCents)}</strong></div><small>Estimate only, before any applicable taxes or adjustments. Payment is requested after approval.</small></div>}
+          <fieldset className="monthly-billing-options"><legend>Preferred payment method</legend>{Object.entries(billingPreferences).map(([key, label]) => <label key={key}><input name="billingPreference" type="radio" value={key} defaultChecked={key === "manual"} required />{label}</label>)}</fieldset><small>Choosing automatic payment does not authorize a charge. Authorization is completed separately after approval.</small>
         </div>
         <div className="monthly-trap" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
         <label className="monthly-consent"><input name="acknowledged" type="checkbox" required /><span>I understand that this application is subject to availability and approval. I will receive the enrollment terms and payment instructions before parking begins.</span></label>
