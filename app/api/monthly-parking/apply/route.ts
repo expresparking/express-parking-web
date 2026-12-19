@@ -27,16 +27,16 @@ export async function POST(request: Request) {
     const details = application as Record<string, unknown>;
     const text = [
       "New monthly parking application — pending review", "Reference: " + reference,
-      "Received: " + new Date().toISOString(), "Location: " + location.name, "Monthly rate: $" + location.rate,
+      "Received: " + new Date().toISOString(), "Location: " + location.name, "Monthly rate (tax included): $" + location.rate,
       "Requested start: " + application.startDate,
-      "Full first month's base rate (no proration; before applicable taxes): " + displayMoney(quote.firstPaymentCents),
+      "Full first month's payment (no proration; tax included): " + displayMoney(quote.firstPaymentCents),
       "First billing period: " + quote.periodStart + " through " + quote.periodEnd,
       "Next monthly payment: " + displayMoney(quote.monthlyCents) + " due " + quote.nextDueDate,
       "Billing preference: " + billingPreferences[application.billingPreference],
       "No automatic charge authorization was collected.", "",
       ...applicationFields.map(field => field.label + ": " + details[field.name]),
       "", "Applicant acknowledged full calendar-month billing with no proration, and that approval and availability are required. No payment or permit has been issued.",
-      "Next step: contact the applicant to confirm availability, enrollment terms and payment instructions."
+      "Next step: confirm space availability and approved start date, then send the applicant a Clover payment link for the full tax-inclusive monthly rate. Activate the parking permit only after confirming payment. If no space is available, contact the applicant without requesting payment."
     ].join("\n");
     const response = await fetch("https://api.resend.com/emails", {
       method:"POST", headers:{Authorization:"Bearer " + apiKey, "Content-Type":"application/json"},
