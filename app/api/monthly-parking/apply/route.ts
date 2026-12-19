@@ -40,11 +40,12 @@ export async function POST(request: Request) {
     ].join("\n");
     const response = await fetch("https://api.resend.com/emails", {
       method:"POST", headers:{Authorization:"Bearer " + apiKey, "Content-Type":"application/json"},
-      body:JSON.stringify({from:"Express Website <website@expresparking.com>", to:[notifyEmail], reply_to:details.email, subject:"Monthly parking application — " + reference, text}),
+      body:JSON.stringify({from:process.env.FROM_EMAIL || "Express Website <website@expresparking.com>", to:[notifyEmail], reply_to:details.email, subject:"Monthly parking application — " + reference, text}),
       signal:AbortSignal.timeout(15000),
     });
     if (!response.ok) {
-      console.error("Monthly application email rejected", response.status);
+      const failure = await response.json().catch(() => ({}));
+      console.error("Monthly application email rejected", response.status, typeof failure.name === "string" ? failure.name : "unknown");
       return NextResponse.json({error:"Unable to receive your application right now. Please call 203-941-0954."}, {status:502});
     }
     return NextResponse.json({reference}, {status:201});
