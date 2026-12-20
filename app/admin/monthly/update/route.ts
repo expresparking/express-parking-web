@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { staffRole } from "../../../lib/ops-auth";
 import { supabaseRequest } from "../../../lib/supabase-rest";
-import { sendReceiptEmail } from "../../../lib/email";
+
 import { monthlyLocations, monthlyBillingQuote, localToday, displayMoney } from "../../../lib/monthly-parking";
 import { monthlyPaymentEnabled, newMonthlyToken, monthlyTokenHash } from "../../../lib/monthly-payment";
 import { validCloverLink, type MonthlyApplicationRow } from "../../../lib/monthly-admin";
@@ -24,13 +24,22 @@ export async function POST(req:NextRequest){
  const link=token?origin+"/pay/monthly/"+token:String(f.get("paymentLink")||"").trim();
  if(date<localToday()||(!token&&(link.length>2000||!validCloverLink(link))))return go("invalid");
  const current=(await supabaseRequest<MonthlyApplicationRow[]>(path+"&select=*&limit=1"))[0];
- if(!current||!["pending","waitlisted"].includes(current.status))return go("changed");
+ if(!current||!["pending","waitlisted","delivery_review"].includes(current.status)||current.monthly_payment_state!=="not_started")return go("changed");
  const quote=monthlyBillingQuote(current.location,date);if(!quote||current.monthly_cents!==quote.monthlyCents)return go("invalid");
- const claimed=await patch("status=in.(pending,waitlisted)",{status:"sending",approved_start:date,payment_link:token?null:link,payment_token_hash:token?monthlyTokenHash(token):null,manager_action_at:new Date().toISOString()});
+ const claimed=await patch("status=eq."+current.status+"&monthly_payment_state=eq.not_started",{status:"sending",approved_start:date,payment_link:token?null:link,payment_token_hash:token?monthlyTokenHash(token):null,manager_action_at:new Date().toISOString()});
  if(claimed.length!==1)return go("changed");
  try{
-  const emailId=await sendReceiptEmail({to:current.email,subject:"Monthly Parking Approved – Express Parking & Mobility",idempotencyKey:"monthly-approval-"+id,text:["Hello "+current.name+",","","We are pleased to confirm that your monthly parking application has been approved.","Location: "+monthlyLocations[current.location].name+" – "+monthlyLocations[current.location].address,"Start date: "+date,"Monthly payment (tax included): "+displayMoney(current.monthly_cents),"Next payment due: "+quote.nextDueDate,"","Complete your payment using the secure Express checkout (powered by Clover): "+link,"","Your monthly parking will be activated after payment is received and verified. Monthly payments are due on the first. Partial months are not prorated.","","Thank you for choosing Express Parking & Mobility."].join("\n")});
-  await patch("status=eq.sending",{status:"payment_requested",approval_email_id:emailId,approval_sent_at:new Date().toISOString()});
+  const apiKey=process.env.RESEND_API_KEY;const from=process.env.FROM_EMAIL || "Express Website <website@expresparking.com>";
+  if(!apiKey)throw new Error("missing_email_config");
+  const emailText=["Hello "+current.name+",","","We are pleased to confirm that your monthly parking application has been approved.","Location: "+monthlyLocations[current.location].name+" – "+monthlyLocations[current.location].address,"Start date: "+date,"Monthly payment (tax included): "+displayMoney(current.monthly_cents),"Next payment due: "+quote.nextDueDate,"","Complete your payment using the secure Express checkout (powered by Clover): "+link,"","Your monthly parking will be activated after payment is received and verified. Monthly payments are due on the first. Partial months are not prorated.","","Thank you for choosing Express Parking & Mobility."].join("\n");
+  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":"monthly-approval-"+id+"-"+(token?monthlyTokenHash(token).slice(0,24):newMonthlyToken().slice(0,24))},body:JSON.stringify({from,to:[current.email],subject:"Monthly Parking Approved – Express Parking & Mobility",text:emailText}),signal:AbortSignal.timeout(15000)});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||typeof result.id!=="string"){
+   console.error("Monthly approval email rejected",response.status,typeof result.name==="string"?result.name:"unknown");
+   throw new Error("provider_rejected");
+  }
+  const recorded=await patch("status=eq.sending",{status:"payment_requested",approval_email_id:result.id,approval_sent_at:new Date().toISOString()});
+  if(recorded.length!==1)throw new Error("approval_recording_failed");
   return go("sent");
- }catch{try{await patch("status=eq.sending",{status:"delivery_review"});}catch{}return go("review");}
+ }catch(error){console.error("Monthly approval failed",error instanceof Error && ["missing_email_config","provider_rejected","approval_recording_failed"].includes(error.message)?error.message:error instanceof Error?error.name:"unknown");try{await patch("status=eq.sending",{status:"delivery_review"});}catch{}return go("review");}
 }
