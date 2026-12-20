@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const application = validateMonthlyApplication(data);
     if (!application) return NextResponse.json({error:"Please check your contact details, vehicle information and requested start date."}, {status:400});
 
-    const apiKey = process.env.RESEND_API_KEY;
+    const apiKey = process.env.MONTHLY_RESEND_API_KEY || process.env.RESEND_API_KEY;
     if (!apiKey) return NextResponse.json({error:"Online applications are temporarily unavailable. Call 203-941-0954."}, {status:503});
     const notifyEmail = process.env.MONTHLY_PARKING_NOTIFY_EMAIL || "nebyat@expresparking.com";
     const reference = "MP-" + randomUUID().slice(0,8).toUpperCase();

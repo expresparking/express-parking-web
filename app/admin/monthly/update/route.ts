@@ -29,7 +29,7 @@ export async function POST(req:NextRequest){
  const claimed=await patch("status=eq."+current.status+"&monthly_payment_state=eq.not_started",{status:"sending",approved_start:date,payment_link:token?null:link,payment_token_hash:token?monthlyTokenHash(token):null,manager_action_at:new Date().toISOString()});
  if(claimed.length!==1)return go("changed");
  try{
-  const apiKey=process.env.RESEND_API_KEY;const from="receipts@mail.expresparking.com";
+  const apiKey=process.env.MONTHLY_RESEND_API_KEY || process.env.RESEND_API_KEY;const from="receipts@mail.expresparking.com";
   if(!apiKey)throw new Error("missing_email_config");
   const emailText=["Hello "+current.name+",","","We are pleased to confirm that your monthly parking application has been approved.","Location: "+monthlyLocations[current.location].name+" – "+monthlyLocations[current.location].address,"Start date: "+date,"Monthly payment (tax included): "+displayMoney(current.monthly_cents),"Next payment due: "+quote.nextDueDate,"","Complete your payment using the secure Express checkout (powered by Clover): "+link,"","Your monthly parking will be activated after payment is received and verified. Monthly payments are due on the first. Partial months are not prorated.","","Thank you for choosing Express Parking & Mobility."].join("\n");
   const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json","Idempotency-Key":"monthly-approval-"+id+"-"+(token?monthlyTokenHash(token).slice(0,24):newMonthlyToken().slice(0,24))},body:JSON.stringify({from,to:[current.email],subject:"Monthly Parking Approved – Express Parking & Mobility",text:emailText}),signal:AbortSignal.timeout(15000)});
