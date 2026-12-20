@@ -1,0 +1,27 @@
+import { headers } from "next/headers";
+import { staffRole } from "../../lib/ops-auth";
+import { supabaseRequest } from "../../lib/supabase-rest";
+import { monthlyLocations, displayMoney, localToday } from "../../lib/monthly-parking";
+import type { MonthlyApplicationRow } from "../../lib/monthly-admin";
+import OpsShell from "../ops-shell";
+export const dynamic="force-dynamic";
+export const runtime="nodejs";
+export default async function MonthlyAdmin({searchParams}:{searchParams:Promise<{result?:string}>}){
+ if(staffRole((await headers()).get("authorization"))!=="manager")return <main><h1>Manager access required</h1></main>;
+ let rows:MonthlyApplicationRow[];
+ try{rows=await supabaseRequest<MonthlyApplicationRow[]>("monthly_parking_applications?select=id,reference,location,monthly_cents,requested_start,approved_start,name,email,phone,plate,plate_state,make,model,color,billing_preference,status,created_at,approval_sent_at&order=created_at.desc&limit=200");}catch{return <OpsShell active="monthly"><main style={{padding:24}}><h1>Monthly Parking</h1><p>The application database is not available. Contact the administrator.</p></main></OpsShell>;}
+ const result=(await searchParams).result;
+ const labels={pending:"Pending review",sending:"Sending approval",payment_requested:"Payment requested",delivery_review:"Check email delivery",waitlisted:"Waitlisted"};
+ const messages:Record<string,string>={sent:"Approval and payment link accepted by email provider.",waitlisted:"Application moved to waitlist. No payment requested.",review:"Email delivery requires review. Do not send again until checked.",changed:"Application was already updated; refresh and review.",invalid:"Check approval details and the Clover payment link."};
+ return <OpsShell active="monthly"><main style={{padding:"24px",maxWidth:1200,margin:"auto",color:"#21252b"}}>
+ <style>{`.monthly-ops-card{padding:20px;border:1px solid #e1e4e7;border-radius:14px;background:white;margin:14px 0}.monthly-ops-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.monthly-ops-form{display:grid;gap:12px;margin-top:14px}.monthly-ops-form label{display:grid;gap:5px;font-weight:600}.monthly-ops-form input:not([type=checkbox]){padding:10px;border:1px solid #cdd2d8;border-radius:6px;width:100%;box-sizing:border-box;min-height:44px}.monthly-ops-form button{background:#c94d08;color:white;border:0;border-radius:8px;padding:12px;min-height:44px;font-weight:700;cursor:pointer}.monthly-ops-form button.secondary{background:white;color:#333;border:1px solid #cdd2d8}.monthly-ops-card p{margin:6px 0;overflow-wrap:anywhere}.monthly-ops-status{font-size:13px;color:#98400d;background:#fff1e5;border-radius:20px;padding:5px 10px;display:inline-block}`}</style>
+ <h1 style={{marginBottom:5}}>Monthly Parking</h1><p>Review applications, confirm availability and send a Clover payment link. Manager access only.</p>
+ <section className="monthly-ops-grid">{[["Pending review",rows.filter(r=>r.status==="pending").length],["Payment requested",rows.filter(r=>r.status==="payment_requested").length],["Waitlisted",rows.filter(r=>r.status==="waitlisted").length],["Needs review",rows.filter(r=>["sending","delivery_review"].includes(r.status)).length]].map(([label,n])=><div className="monthly-ops-card" key={label}><div>{label}</div><strong style={{fontSize:28}}>{n}</strong></div>)}</section>
+ {result&&messages[result]&&<p role="status" className="monthly-ops-card">{messages[result]}</p>}
+ <h2>Applications</h2><p>Latest 200 records. Payment is not confirmed automatically in this version.</p>
+ {!rows.length&&<section className="monthly-ops-card">No applications yet.</section>}
+ {rows.map(r=><article className="monthly-ops-card" key={r.id}><span className="monthly-ops-status">{labels[r.status]}</span><h3>{r.name} · {r.reference}</h3><div className="monthly-ops-grid"><div><p><strong>{monthlyLocations[r.location]?.name||r.location}</strong></p><p>{displayMoney(r.monthly_cents)} per month · Tax included</p><p>Requested start: {r.requested_start}</p><p>Approved start: {r.approved_start||"Not approved"}</p></div><div><p>{r.email}</p><p>{r.phone}</p><p>{r.plate_state} {r.plate} · {r.color} {r.make} {r.model}</p><p>Billing preference: {r.billing_preference==="automatic"?"Automatic (not authorized)":"Monthly link"}</p></div></div>
+ {["pending","waitlisted"].includes(r.status)&&<form method="post" action="/admin/monthly/update" className="monthly-ops-form"><input type="hidden" name="id" value={r.id}/><label>Approved start date<input name="startDate" type="date" min={localToday()} defaultValue={r.requested_start>=localToday()?r.requested_start:localToday()} required/></label><label>Customer-specific Clover payment link<input name="paymentLink" type="url" placeholder="https://…clover.com/…" maxLength={2000} required/></label><label style={{display:"flex",alignItems:"center"}}><input type="checkbox" name="confirm" value="yes" required/> I confirmed availability and the Clover invoice total of {displayMoney(r.monthly_cents)} (tax included).</label><button type="submit" name="action" value="approve">Approve &amp; Send Payment Link</button>{r.status==="pending"&&<button type="submit" name="action" value="waitlist" formNoValidate className="secondary">Move to waitlist</button>}</form>}
+ {r.status==="payment_requested"&&<p>Approval sent: {r.approval_sent_at?new Date(r.approval_sent_at).toLocaleString("en-US",{timeZone:"America/New_York"}):"Recorded"}. Verify the invoice in Clover before activating a permit.</p>}
+ </article>)}</main></OpsShell>;
+}
