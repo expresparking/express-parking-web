@@ -5,6 +5,7 @@ import { hasParkingDatabase, supabaseRequest } from "../../../lib/supabase-rest"
 import { GRANT_GARAGE, normalizePlate, normalizeSpaceNumber, optionByCode, extensionOptionByCode } from "../../../lib/self-pay";
 import { velorCheckoutQuote, VELOR_CHECKOUT_TAX_POLICY } from "../../../lib/velor-checkout-pricing";
 import { recordWebSmsOptIn, VELOR_SMS_DISCLOSURE_VERSION } from "../../../lib/sms-consent";
+import { approvedMonthlyPayment, monthlyPaymentEnabled, monthlyTokenHash } from "../../../lib/monthly-payment";
 import { sendVelorBookingConfirmation } from "../../../lib/velor-sms";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -109,6 +110,28 @@ export async function POST(request: Request) {
     const velocityHash=createHmac("sha256",rateSecret).update("payment-velocity:"+velocityIp).digest("hex");
     const allowed=await supabaseRequest<boolean>("rpc/claim_payment_velocity",{method:"POST",body:JSON.stringify({p_hash:velocityHash})});
     if(allowed!==true)return NextResponse.json({error:"Too many payment attempts. Please wait or contact Express Parking."},{status:429,headers:{"Retry-After":"300"}});
+
+    if (division === "monthly") {
+      if(!monthlyPaymentEnabled()||!["card","google"].includes(paymentMethod)||typeof body.monthlyToken!=="string")return NextResponse.json({error:"Monthly payment unavailable."},{status:403});
+      const approved=await approvedMonthlyPayment(body.monthlyToken);
+      if(!approved||approved.expired||approved.row.monthly_cents!==expectedAmountCents)return NextResponse.json({error:"Monthly payment link is invalid or expired."},{status:400});
+      const row=approved.row;
+      if(row.monthly_payment_state!=="not_started")return NextResponse.json({error:"Payment already pending or received. Do not pay again."},{status:409});
+      const path="monthly_parking_applications?id=eq."+row.id+"&payment_token_hash=eq."+monthlyTokenHash(body.monthlyToken)+"&status=eq.payment_requested";
+      const patch=async(filter:string,body:object)=>supabaseRequest<{id:string}[]>(path+"&"+filter+"&select=id",{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(body)});
+      // Application UUID is the stable provider idempotency key, not a browser-generated retry key.
+      const claimed=await patch("monthly_payment_state=eq.not_started",{monthly_payment_state:"charging",monthly_payment_attempt_id:row.id});
+      if(claimed.length!==1)return NextResponse.json({error:"Payment is already pending. Do not pay again."},{status:409});
+      try {
+        const pay=await chargePayment(token,row.monthly_cents,row.id,velocityIp,"Express Parking - Monthly "+row.reference+" "+row.location);
+        const saved=await patch("monthly_payment_state=eq.charging",{monthly_payment_state:"paid",monthly_clover_payment_id:pay.paymentId,monthly_paid_at:new Date().toISOString()});
+        if(saved.length!==1)throw new Error("Payment recording unconfirmed");
+        return NextResponse.json({success:true,status:"succeeded",amountCents:row.monthly_cents});
+      }catch{
+        try{await patch("monthly_payment_state=eq.charging",{monthly_payment_state:"review"});}catch{}
+        return NextResponse.json({error:"Payment requires verification. Please contact Express before trying again."},{status:502});
+      }
+    }
 
     if (division === "extension") {
       if (process.env.CLOVER_EXTENSION_LIVE_ENABLED !== "true" && !pilot) return NextResponse.json({error:"Extension payment unavailable."},{status:503});

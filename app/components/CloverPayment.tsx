@@ -14,6 +14,7 @@ type Clover = {
 type CloverWindow = Window & { Clover?: new (key: string, options: { merchantId: string }) => Clover };
 type Props = {
   brand?: "velor";
+  allowApple?: boolean;
   publicKey: string;
   merchantId: string;
   environment: "sandbox" | "production";
@@ -135,7 +136,7 @@ export default function CloverPayment(props: Props) {
         });
         google.mount("#express-clover-google");
       } catch { /* Card payment remains available. */ }
-      try {
+      if (props.allowApple !== false) try {
         const apple = sdkElements.create("PAYMENT_REQUEST_BUTTON_APPLE_PAY", {
           applePaymentRequest: clover.createApplePaymentRequest({ amount: amountCents, countryCode: "US", currencyCode: "USD" }),
           sessionIdentifier: merchantId,
@@ -161,7 +162,7 @@ export default function CloverPayment(props: Props) {
   return <section ref={host} className={props.brand==="velor"?"velor-clover-payment":undefined}>
     <Script src={environment === "production" ? "https://checkout.clover.com/sdk.js" : "https://checkout.sandbox.dev.clover.com/sdk.js"} strategy="afterInteractive" onReady={initialize} onError={() => setError("Unable to load payment.")}/>
     {props.brand==="velor"&&<style>{`.velor-clover-payment{max-width:540px;margin:0 auto;padding-bottom:100px}.velor-clover-payment p{margin:6px 0}.velor-clover-payment #express-clover-number,.velor-clover-payment #express-clover-date,.velor-clover-payment #express-clover-cvv,.velor-clover-payment #express-clover-zip{height:52px!important;min-height:52px!important;max-height:52px!important;box-sizing:border-box;position:relative}.velor-clover-payment #express-clover-number iframe,.velor-clover-payment #express-clover-date iframe,.velor-clover-payment #express-clover-cvv iframe,.velor-clover-payment #express-clover-zip iframe{display:block!important;width:100%!important;max-width:100%!important;height:50px!important;min-height:0!important;max-height:50px!important;border:0!important}.velor-clover-payment .self-pay-submit{background:#123c30!important;color:white!important;min-height:48px;width:100%}.velor-clover-payment .self-pay-submit:disabled{opacity:.55}`}</style>}<h2>Secure payment</h2><p>Total: ${(amountCents / 100).toFixed(2)}</p>
-    <div id="express-clover-apple" style={button}/>
+    {props.allowApple!==false&&<div id="express-clover-apple" style={button}/>}
     <div id="express-clover-google" style={button}/>
     <p>Card number</p><div id="express-clover-number" style={field}/>
     <p>Expiration date</p><div id="express-clover-date" style={field}/>

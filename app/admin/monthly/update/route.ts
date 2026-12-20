@@ -3,6 +3,7 @@ import { staffRole } from "../../../lib/ops-auth";
 import { supabaseRequest } from "../../../lib/supabase-rest";
 import { sendReceiptEmail } from "../../../lib/email";
 import { monthlyLocations, monthlyBillingQuote, localToday, displayMoney } from "../../../lib/monthly-parking";
+import { monthlyPaymentEnabled, newMonthlyToken, monthlyTokenHash } from "../../../lib/monthly-payment";
 import { validCloverLink, type MonthlyApplicationRow } from "../../../lib/monthly-admin";
 export const runtime="nodejs";
 export async function POST(req:NextRequest){
@@ -17,15 +18,18 @@ export async function POST(req:NextRequest){
  const patch=async(filter:string,body:object)=>supabaseRequest<MonthlyApplicationRow[]>(path+"&"+filter,{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(body)});
  if(action==="waitlist"){const rows=await patch("status=eq.pending",{status:"waitlisted",manager_action_at:new Date().toISOString()});return go(rows.length===1?"waitlisted":"changed");}
  if(action!=="approve"||f.get("confirm")!=="yes")return go("invalid");
- const date=String(f.get("startDate")||"");const link=String(f.get("paymentLink")||"").trim();
- if(date<localToday()||link.length>2000||!validCloverLink(link))return go("invalid");
+ const date=String(f.get("startDate")||"");
+ const automatic=monthlyPaymentEnabled();
+ const token=automatic?newMonthlyToken():null;
+ const link=token?origin+"/pay/monthly/"+token:String(f.get("paymentLink")||"").trim();
+ if(date<localToday()||(!token&&(link.length>2000||!validCloverLink(link))))return go("invalid");
  const current=(await supabaseRequest<MonthlyApplicationRow[]>(path+"&select=*&limit=1"))[0];
  if(!current||!["pending","waitlisted"].includes(current.status))return go("changed");
  const quote=monthlyBillingQuote(current.location,date);if(!quote||current.monthly_cents!==quote.monthlyCents)return go("invalid");
- const claimed=await patch("status=in.(pending,waitlisted)",{status:"sending",approved_start:date,payment_link:link,manager_action_at:new Date().toISOString()});
+ const claimed=await patch("status=in.(pending,waitlisted)",{status:"sending",approved_start:date,payment_link:token?null:link,payment_token_hash:token?monthlyTokenHash(token):null,manager_action_at:new Date().toISOString()});
  if(claimed.length!==1)return go("changed");
  try{
-  const emailId=await sendReceiptEmail({to:current.email,subject:"Monthly Parking Approved – Express Parking & Mobility",idempotencyKey:"monthly-approval-"+id,text:["Hello "+current.name+",","","We are pleased to confirm that your monthly parking application has been approved.","Location: "+monthlyLocations[current.location].name+" – "+monthlyLocations[current.location].address,"Start date: "+date,"Monthly payment (tax included): "+displayMoney(current.monthly_cents),"Next payment due: "+quote.nextDueDate,"","Complete your payment using the secure Clover link: "+link,"","Your monthly parking will be activated after payment is received and verified. Monthly payments are due on the first. Partial months are not prorated.","","Thank you for choosing Express Parking & Mobility."].join("\n")});
+  const emailId=await sendReceiptEmail({to:current.email,subject:"Monthly Parking Approved – Express Parking & Mobility",idempotencyKey:"monthly-approval-"+id,text:["Hello "+current.name+",","","We are pleased to confirm that your monthly parking application has been approved.","Location: "+monthlyLocations[current.location].name+" – "+monthlyLocations[current.location].address,"Start date: "+date,"Monthly payment (tax included): "+displayMoney(current.monthly_cents),"Next payment due: "+quote.nextDueDate,"","Complete your payment using the secure Express checkout (powered by Clover): "+link,"","Your monthly parking will be activated after payment is received and verified. Monthly payments are due on the first. Partial months are not prorated.","","Thank you for choosing Express Parking & Mobility."].join("\n")});
   await patch("status=eq.sending",{status:"payment_requested",approval_email_id:emailId,approval_sent_at:new Date().toISOString()});
   return go("sent");
  }catch{try{await patch("status=eq.sending",{status:"delivery_review"});}catch{}return go("review");}
