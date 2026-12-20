@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     ].join("\n");
     const response = await fetch("https://api.resend.com/emails", {
       method:"POST", headers:{Authorization:"Bearer " + apiKey, "Content-Type":"application/json"},
-      body:JSON.stringify({from:process.env.FROM_EMAIL || "Express Website <website@expresparking.com>", to:[notifyEmail], reply_to:details.email, subject:"Monthly parking application — " + reference, text}),
+      body:JSON.stringify({from:"receipts@mail.expresparking.com", to:[notifyEmail], reply_to:details.email, subject:"Monthly parking application — " + reference, text}),
       signal:AbortSignal.timeout(15000),
     }).catch(() => null);
     if (!response?.ok) {
