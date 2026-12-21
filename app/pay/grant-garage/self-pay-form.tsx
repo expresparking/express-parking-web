@@ -68,7 +68,8 @@ export function SelfPayForm({pilot=false}:{pilot?:boolean}) {
     <main className="self-pay-page">
       <section className="self-pay-shell">
         <div className="self-pay-heading">
-          <span className="self-pay-kicker">EXPRESS SELF-PAY PARKING</span>
+          <div style={{ background: "#17212B", color: "#FFFFFF", padding: "16px 20px", borderRadius: "12px 12px 0 0", textAlign: "center", fontWeight: 750, fontSize: "clamp(22px, 5vw, 30px)" }}>ExpressPark <span style={{ color: "#F47A21" }}>GO</span></div>
+          <div style={{ background: "#F47A21", color: "#17212B", padding: "10px 16px", borderRadius: "0 0 12px 12px", textAlign: "center", fontWeight: 700 }}>Park. Scan. Pay.</div>
           <h1>Pay &amp; start parking</h1>
           <p>{pilot && <strong>Owner test — real payment</strong>}</p><p><strong>{GRANT_GARAGE.name}</strong><br />{GRANT_GARAGE.address}</p>
         </div>
