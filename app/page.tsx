@@ -20,6 +20,10 @@ export default function Home() {
 
     <section className="section shell" id="parking-revenue" aria-labelledby="parking-revenue-heading">
       <div style={{background:"#17212B",color:"#fff",borderRadius:16,padding:"clamp(24px, 5vw, 64px)",display:"grid",gap:24}}>
+        <div style={{display:"grid",gap:4}}>
+          <strong style={{fontSize:"clamp(24px, 3vw, 36px)",lineHeight:1.15,color:"#fff"}}>ExpressPark <span style={{color:"#F47A21"}}>GO Partner</span></strong>
+          <span style={{fontSize:15,color:"#fff"}}>Parking Revenue Partnership Program</span>
+        </div>
         <span style={{fontSize:13,fontWeight:700,letterSpacing:".08em",color:"#fff"}}>FOR PROPERTY OWNERS &amp; PROPERTY MANAGERS</span>
         <h2 id="parking-revenue-heading" style={{fontSize:"clamp(36px, 5vw, 66px)",lineHeight:1.03,margin:0,color:"#fff"}}>Unused Parking Spaces.<br /><span style={{color:"#F47A21"}}>New Revenue.</span></h2>
         <p style={{maxWidth:720,margin:0,color:"#fff",fontSize:18,lineHeight:1.65}}>Generate additional income from your available parking spaces while protecting the parking needs of your tenants, employees and customers. Flexible revenue-sharing and leasing partnerships, managed locally.</p>
@@ -28,7 +32,7 @@ export default function Home() {
           <figcaption style={{color:"#d2d8de",fontSize:12,marginTop:8}}>Illustrative parking property.</figcaption>
         </figure>
         <div className="button-row"><Link className="button button-primary" href="/parking-management#revenue-assessment">Request a Free Parking Assessment <ArrowIcon /></Link><Link href="/parking-management#revenue-partnership" style={{color:"#fff",fontWeight:700,alignSelf:"center",textDecoration:"underline"}}>See how it works</Link></div>
-        <span style={{fontWeight:700,color:"#fff"}}>Powered by ExpressPark <span style={{color:"#F47A21"}}>GO</span> · Park. Scan. Pay.</span>
+        <span style={{fontWeight:700,color:"#fff"}}>Powered by ExpressPark <span style={{color:"#F47A21"}}>GO</span> · Our Digital Parking Technology</span>
       </div>
     </section>
 
