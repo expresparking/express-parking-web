@@ -47,6 +47,10 @@ export default function ParkingLandingPage() {
 
     <section className="section shell" id="revenue-partnership" aria-labelledby="revenue-title">
       <div style={{background:"#17212B",borderRadius:16,padding:"clamp(24px, 5vw, 64px)",color:"#fff",display:"grid",gap:22}}>
+        <div style={{display:"grid",gap:4}}>
+          <strong style={{fontSize:"clamp(24px, 3vw, 36px)",lineHeight:1.15,color:"#fff"}}>ExpressPark <span style={{color:"#F47A21"}}>GO Partner</span></strong>
+          <span style={{fontSize:15,color:"#fff"}}>Parking Revenue Partnership Program</span>
+        </div>
         <span style={{color:"#fff",fontSize:13,fontWeight:700,letterSpacing:".08em"}}>FOR PROPERTY OWNERS &amp; PROPERTY MANAGERS</span>
         <h2 id="revenue-title" style={{fontSize:"clamp(36px, 5vw, 66px)",lineHeight:1.03,margin:0,color:"#fff"}}>Unused Parking Spaces.<br /><span style={{color:"#F47A21"}}>New Revenue.</span></h2>
         <p style={{fontSize:18,maxWidth:760,margin:0,color:"#fff",lineHeight:1.65}}>Generate additional income from your available parking spaces while protecting the parking needs of your tenants, employees and customers.</p>
@@ -78,15 +82,14 @@ export default function ParkingLandingPage() {
       </div>
       <div style={{background:"#17212B",color:"#fff",borderRadius:12,marginTop:32,padding:"clamp(22px, 4vw, 36px)"}}>
         <h3 style={{color:"#fff",margin:"0 0 12px",fontSize:26}}>You provide the spaces. We handle the parking.</h3>
-        <p style={{color:"#fff",lineHeight:1.6,margin:"0 0 12px"}}>Local parking expertise since 2004, combined with QR-based mobile payments, digital confirmations and expiration reminders at equipped locations.</p>
-        <strong style={{color:"#fff"}}>ExpressPark <span style={{color:"#F47A21"}}>GO</span> — Park. Scan. Pay.</strong>
+        <strong style={{color:"#fff"}}>Powered by ExpressPark <span style={{color:"#F47A21"}}>GO</span> · Our Digital Parking Technology</strong>
       </div>
     </section>
 
     <section className="form-section" id="revenue-assessment" style={{scrollMarginTop:100}}>
       <div className="shell form-section-grid">
         <div><h2>Request a Free Parking Assessment</h2><p>Tell us where your property is located, how many spaces may be available, and your preferred hours. We will discuss a partnership suited to your property.</p><p>Revenue potential and partnership terms depend on location, demand and operating requirements.</p></div>
-        <InquiryForm title="Parking revenue partnership inquiry" defaultService="Parking management" />
+        <InquiryForm title="ExpressPark GO Partner inquiry" defaultService="Parking management" />
       </div>
     </section>
 
