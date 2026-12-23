@@ -46,13 +46,13 @@ export default function ParkingLandingPage() {
     </section>
 
     <section className="section shell" id="revenue-partnership" aria-labelledby="revenue-title">
-      <div style={{background:"#17212B",borderRadius:16,padding:"clamp(24px, 5vw, 64px)",color:"#fff",display:"grid",gap:22}}>
+      <div className="go-partner-panel">
         <div style={{display:"grid",gap:4}}>
-          <strong style={{fontSize:"clamp(24px, 3vw, 36px)",lineHeight:1.15,color:"#fff"}}>ExpressPark <span style={{color:"#F47A21"}}>GO Partner</span></strong>
+          <h2 className="go-partner-brand" id="revenue-title">ExpressPark <span>GO Partner</span></h2>
           <span style={{fontSize:15,color:"#fff"}}>Parking Revenue Partnership Program</span>
         </div>
         <span style={{color:"#fff",fontSize:13,fontWeight:700,letterSpacing:".08em"}}>FOR PROPERTY OWNERS &amp; PROPERTY MANAGERS</span>
-        <h2 id="revenue-title" style={{fontSize:"clamp(36px, 5vw, 66px)",lineHeight:1.03,margin:0,color:"#fff"}}>Unused Parking Spaces.<br /><span style={{color:"#F47A21"}}>New Revenue.</span></h2>
+        <h3 className="go-partner-headline">Unused Parking Spaces.<br /><span>New Revenue.</span></h3>
         <p style={{fontSize:18,maxWidth:760,margin:0,color:"#fff",lineHeight:1.65}}>Generate additional income from your available parking spaces while protecting the parking needs of your tenants, employees and customers.</p>
         <p style={{color:"#fff",margin:0}}>Commercial properties · Apartment buildings · Churches · Clinics · Private parking lots</p>
         <figure style={{margin:0,maxWidth:1000}}>
@@ -61,24 +61,24 @@ export default function ParkingLandingPage() {
         </figure>
         <div className="button-row"><Link className="button button-primary" href="#revenue-assessment">Request a Free Parking Assessment <ArrowIcon /></Link></div>
       </div>
-      <div style={{marginTop:56}}>
+      <div className="go-how-it-works">
         <h2>How it works</h2>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(min(100%, 230px), 1fr))",gap:24,marginTop:26}}>
+        <div className="go-steps">
           {[
             ["01","Identify Available Spaces","Choose the spaces and hours available for shared parking while protecting tenants, employees and customers."],
             ["02","Establish a Partnership","We assess your property and agree on a customized revenue-sharing or parking lease arrangement."],
             ["03","We Market and Manage","Express markets hourly, daily or monthly parking and manages pricing, signage, payments and local operations."],
             ["04","You Earn Additional Revenue","Receive your agreed revenue share or lease payment, with transparent reporting."]
-          ].map(([number,title,copy]) => <article key={number} style={{background:"#f5f6f7",borderRadius:10,padding:22,color:"#17212B"}}><span style={{display:"block",color:"#b64b00",fontSize:"clamp(36px, 4vw, 48px)",lineHeight:1,fontWeight:850,letterSpacing:"-.04em"}}>{number}</span><h3 style={{margin:"14px 0 10px"}}>{title}</h3><p style={{margin:0,lineHeight:1.6}}>{copy}</p></article>)}
+          ].map(([number,title,copy]) => <article key={number} className="go-step"><span style={{display:"block",color:"#b64b00",fontSize:"clamp(36px, 4vw, 48px)",lineHeight:1,fontWeight:850,letterSpacing:"-.04em"}}>{number}</span><h3 style={{margin:"14px 0 10px"}}>{title}</h3><p style={{margin:0,lineHeight:1.6}}>{copy}</p></article>)}
         </div>
       </div>
-      <div style={{background:"#17212B",color:"#fff",borderRadius:12,marginTop:32,padding:"clamp(22px, 4vw, 36px)"}}>
+      <div className="go-technology-panel">
         <h3 style={{color:"#fff",margin:"0 0 12px",fontSize:26}}>You provide the spaces. We handle the parking.</h3>
         <strong style={{color:"#fff"}}>Powered by ExpressPark <span style={{color:"#F47A21"}}>GO</span> · Our Digital Parking Technology</strong>
       </div>
     </section>
 
-    <section className="form-section" id="revenue-assessment" style={{scrollMarginTop:100}}>
+    <section className="form-section" id="revenue-assessment">
       <div className="shell form-section-grid">
         <div><h2>Request a Free Parking Assessment</h2><p>Tell us where your property is located, how many spaces may be available, and your preferred hours. We will discuss a partnership suited to your property.</p><p>Revenue potential and partnership terms depend on location, demand and operating requirements.</p></div>
         <InquiryForm title="ExpressPark GO Partner inquiry" defaultService="Parking management" />

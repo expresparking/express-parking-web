@@ -19,13 +19,13 @@ export default function Home() {
     </section>
 
     <section className="section shell" id="parking-revenue" aria-labelledby="parking-revenue-heading">
-      <div style={{background:"#17212B",color:"#fff",borderRadius:16,padding:"clamp(24px, 5vw, 64px)",display:"grid",gap:24}}>
+      <div className="go-partner-panel">
         <div style={{display:"grid",gap:4}}>
-          <strong style={{fontSize:"clamp(24px, 3vw, 36px)",lineHeight:1.15,color:"#fff"}}>ExpressPark <span style={{color:"#F47A21"}}>GO Partner</span></strong>
+          <h2 className="go-partner-brand" id="parking-revenue-heading">ExpressPark <span>GO Partner</span></h2>
           <span style={{fontSize:15,color:"#fff"}}>Parking Revenue Partnership Program</span>
         </div>
         <span style={{fontSize:13,fontWeight:700,letterSpacing:".08em",color:"#fff"}}>FOR PROPERTY OWNERS &amp; PROPERTY MANAGERS</span>
-        <h2 id="parking-revenue-heading" style={{fontSize:"clamp(36px, 5vw, 66px)",lineHeight:1.03,margin:0,color:"#fff"}}>Unused Parking Spaces.<br /><span style={{color:"#F47A21"}}>New Revenue.</span></h2>
+        <h3 className="go-partner-headline">Unused Parking Spaces.<br /><span>New Revenue.</span></h3>
         <p style={{maxWidth:720,margin:0,color:"#fff",fontSize:18,lineHeight:1.65}}>Generate additional income from your available parking spaces while protecting the parking needs of your tenants, employees and customers. Flexible revenue-sharing and leasing partnerships, managed locally.</p>
         <figure style={{margin:0,maxWidth:1000}}>
           <img src="/images/parking-revenue-partnership.webp" alt="Illustration of a Connecticut-style commercial property with parked cars and several available parking spaces" width={1200} height={675} loading="lazy" decoding="async" style={{display:"block",width:"100%",height:"auto",maxHeight:420,objectFit:"cover",borderRadius:10}} />
