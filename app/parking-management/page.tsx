@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowIcon, CheckIcon } from "../ui";
+import { InquiryForm } from "../components/InquiryForm";
 
 export const metadata: Metadata = {
   title: "Parking Management Services in Connecticut",
-  description: "Commercial garage, healthcare, hospitality, residential, university, municipal, event, and mixed-use parking operations from Express Parking & Mobility.",
+  description: "Connecticut parking management and revenue-sharing partnerships for property owners with unused parking spaces. Local garage and lot operations from Express Parking & Mobility.",
 };
 
 const sectors = [
@@ -41,6 +42,47 @@ export default function ParkingLandingPage() {
           </div>
         </div>
         <div className="management-self-pay-photo"><img src="/images/garage-pay-station.webp" alt="Illustrative modern parking garage with a self-pay station at the entrance" width={1086} height={1448} fetchPriority="high" /></div>
+      </div>
+    </section>
+
+    <section className="section shell" id="revenue-partnership" aria-labelledby="revenue-title">
+      <div style={{background:"#17212B",borderRadius:16,padding:"clamp(24px, 5vw, 64px)",color:"#fff",display:"grid",gap:22}}>
+        <span style={{color:"#fff",fontSize:13,fontWeight:700,letterSpacing:".08em"}}>FOR PROPERTY OWNERS &amp; PROPERTY MANAGERS</span>
+        <h2 id="revenue-title" style={{fontSize:"clamp(36px, 5vw, 66px)",lineHeight:1.03,margin:0,color:"#fff"}}>Unused Parking Spaces.<br /><span style={{color:"#F47A21"}}>New Revenue.</span></h2>
+        <p style={{fontSize:18,maxWidth:760,margin:0,color:"#fff",lineHeight:1.65}}>Generate additional income from your available parking spaces while protecting the parking needs of your tenants, employees and customers.</p>
+        <p style={{color:"#fff",margin:0}}>Commercial properties · Apartment buildings · Churches · Clinics · Private parking lots</p>
+        <div className="button-row"><Link className="button button-primary" href="#revenue-assessment">Request a Free Parking Assessment <ArrowIcon /></Link></div>
+      </div>
+      <div style={{marginTop:42,display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(min(100%, 230px), 1fr))",gap:24}}>
+        {[
+          ["Revenue Sharing","We operate approved parking spaces and share parking revenue under agreed terms."],
+          ["Shared Parking","Make spaces available during selected hours while protecting tenant and employee parking."],
+          ["Parking Lease","For suitable properties, we can discuss a customized lease arrangement."],
+          ["Monthly Parking","Market available spaces to commuters and other long-term parkers."]
+        ].map(([title,copy]) => <article key={title} style={{borderTop:"3px solid #F47A21",paddingTop:16}}><h3 style={{margin:"0 0 10px"}}>{title}</h3><p style={{lineHeight:1.6,margin:0}}>{copy}</p></article>)}
+      </div>
+      <div style={{marginTop:56}}>
+        <h2>How it works</h2>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(min(100%, 230px), 1fr))",gap:24,marginTop:26}}>
+          {[
+            ["01","Identify Available Spaces","You determine which spaces are available and when, with existing parking needs protected."],
+            ["02","Establish a Partnership","We assess demand and develop a customized revenue-sharing or leasing arrangement."],
+            ["03","We Market and Manage","Express handles agreed pricing, marketing, signage, digital payments and local operations."],
+            ["04","You Earn Additional Revenue","Receive your agreed share of parking revenue with transparent financial reporting."]
+          ].map(([number,title,copy]) => <article key={number} style={{background:"#f5f6f7",borderRadius:10,padding:22,color:"#17212B"}}><span style={{color:"#a34200",fontWeight:800}}>{number}</span><h3 style={{margin:"14px 0 10px"}}>{title}</h3><p style={{margin:0,lineHeight:1.6}}>{copy}</p></article>)}
+        </div>
+      </div>
+      <div style={{background:"#17212B",color:"#fff",borderRadius:12,marginTop:32,padding:"clamp(22px, 4vw, 36px)"}}>
+        <h3 style={{color:"#fff",margin:"0 0 12px",fontSize:26}}>You provide the spaces. We handle the parking.</h3>
+        <p style={{color:"#fff",lineHeight:1.6,margin:"0 0 12px"}}>Local parking expertise since 2004, combined with QR-based mobile payments, digital confirmations and expiration reminders at equipped locations.</p>
+        <strong style={{color:"#fff"}}>ExpressPark <span style={{color:"#F47A21"}}>GO</span> — Park. Scan. Pay.</strong>
+      </div>
+    </section>
+
+    <section className="form-section" id="revenue-assessment" style={{scrollMarginTop:100}}>
+      <div className="shell form-section-grid">
+        <div><h2>Request a Free Parking Assessment</h2><p>Tell us where your property is located, how many spaces may be available, and your preferred hours. We will discuss a partnership suited to your property.</p><p>Revenue potential and partnership terms depend on location, demand and operating requirements.</p></div>
+        <InquiryForm title="Parking revenue partnership inquiry" defaultService="Parking management" />
       </div>
     </section>
 
