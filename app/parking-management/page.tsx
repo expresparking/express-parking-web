@@ -61,22 +61,14 @@ export default function ParkingLandingPage() {
         </figure>
         <div className="button-row"><Link className="button button-primary" href="#revenue-assessment">Request a Free Parking Assessment <ArrowIcon /></Link></div>
       </div>
-      <div style={{marginTop:42,display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(min(100%, 230px), 1fr))",gap:24}}>
-        {[
-          ["Revenue Sharing","We operate approved parking spaces and share parking revenue under agreed terms."],
-          ["Shared Parking","Make spaces available during selected hours while protecting tenant and employee parking."],
-          ["Parking Lease","For suitable properties, we can discuss a customized lease arrangement."],
-          ["Monthly Parking","Market available spaces to commuters and other long-term parkers."]
-        ].map(([title,copy]) => <article key={title} style={{borderTop:"3px solid #F47A21",paddingTop:16}}><h3 style={{margin:"0 0 10px"}}>{title}</h3><p style={{lineHeight:1.6,margin:0}}>{copy}</p></article>)}
-      </div>
       <div style={{marginTop:56}}>
         <h2>How it works</h2>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(min(100%, 230px), 1fr))",gap:24,marginTop:26}}>
           {[
-            ["01","Identify Available Spaces","You determine which spaces are available and when, with existing parking needs protected."],
-            ["02","Establish a Partnership","We assess demand and develop a customized revenue-sharing or leasing arrangement."],
-            ["03","We Market and Manage","Express handles agreed pricing, marketing, signage, digital payments and local operations."],
-            ["04","You Earn Additional Revenue","Receive your agreed share of parking revenue with transparent financial reporting."]
+            ["01","Identify Available Spaces","Choose the spaces and hours available for shared parking while protecting tenants, employees and customers."],
+            ["02","Establish a Partnership","We assess your property and agree on a customized revenue-sharing or parking lease arrangement."],
+            ["03","We Market and Manage","Express markets hourly, daily or monthly parking and manages pricing, signage, payments and local operations."],
+            ["04","You Earn Additional Revenue","Receive your agreed revenue share or lease payment, with transparent reporting."]
           ].map(([number,title,copy]) => <article key={number} style={{background:"#f5f6f7",borderRadius:10,padding:22,color:"#17212B"}}><span style={{color:"#a34200",fontWeight:800}}>{number}</span><h3 style={{margin:"14px 0 10px"}}>{title}</h3><p style={{margin:0,lineHeight:1.6}}>{copy}</p></article>)}
         </div>
       </div>
