@@ -23,6 +23,10 @@ export default function Home() {
         <span style={{fontSize:13,fontWeight:700,letterSpacing:".08em",color:"#fff"}}>FOR PROPERTY OWNERS &amp; PROPERTY MANAGERS</span>
         <h2 id="parking-revenue-heading" style={{fontSize:"clamp(36px, 5vw, 66px)",lineHeight:1.03,margin:0,color:"#fff"}}>Unused Parking Spaces.<br /><span style={{color:"#F47A21"}}>New Revenue.</span></h2>
         <p style={{maxWidth:720,margin:0,color:"#fff",fontSize:18,lineHeight:1.65}}>Generate additional income from your available parking spaces while protecting the parking needs of your tenants, employees and customers. Flexible revenue-sharing and leasing partnerships, managed locally.</p>
+        <figure style={{margin:0,maxWidth:1000}}>
+          <img src="/images/parking-revenue-partnership.webp" alt="Illustration of a Connecticut-style commercial property with parked cars and several available parking spaces" width={1200} height={675} loading="lazy" decoding="async" style={{display:"block",width:"100%",height:"auto",maxHeight:420,objectFit:"cover",borderRadius:10}} />
+          <figcaption style={{color:"#d2d8de",fontSize:12,marginTop:8}}>Illustrative parking property.</figcaption>
+        </figure>
         <div className="button-row"><Link className="button button-primary" href="/parking-management#revenue-assessment">Request a Free Parking Assessment <ArrowIcon /></Link><Link href="/parking-management#revenue-partnership" style={{color:"#fff",fontWeight:700,alignSelf:"center",textDecoration:"underline"}}>See how it works</Link></div>
         <span style={{fontWeight:700,color:"#fff"}}>Powered by ExpressPark <span style={{color:"#F47A21"}}>GO</span> · Park. Scan. Pay.</span>
       </div>
