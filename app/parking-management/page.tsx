@@ -69,7 +69,7 @@ export default function ParkingLandingPage() {
             ["02","Establish a Partnership","We assess your property and agree on a customized revenue-sharing or parking lease arrangement."],
             ["03","We Market and Manage","Express markets hourly, daily or monthly parking and manages pricing, signage, payments and local operations."],
             ["04","You Earn Additional Revenue","Receive your agreed revenue share or lease payment, with transparent reporting."]
-          ].map(([number,title,copy]) => <article key={number} style={{background:"#f5f6f7",borderRadius:10,padding:22,color:"#17212B"}}><span style={{color:"#a34200",fontWeight:800}}>{number}</span><h3 style={{margin:"14px 0 10px"}}>{title}</h3><p style={{margin:0,lineHeight:1.6}}>{copy}</p></article>)}
+          ].map(([number,title,copy]) => <article key={number} style={{background:"#f5f6f7",borderRadius:10,padding:22,color:"#17212B"}}><span style={{display:"block",color:"#b64b00",fontSize:"clamp(36px, 4vw, 48px)",lineHeight:1,fontWeight:850,letterSpacing:"-.04em"}}>{number}</span><h3 style={{margin:"14px 0 10px"}}>{title}</h3><p style={{margin:0,lineHeight:1.6}}>{copy}</p></article>)}
         </div>
       </div>
       <div style={{background:"#17212B",color:"#fff",borderRadius:12,marginTop:32,padding:"clamp(22px, 4vw, 36px)"}}>
