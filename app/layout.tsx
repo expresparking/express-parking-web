@@ -12,6 +12,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: { default: "Express Parking & Mobility | Parking Made Simple", template: "%s | Express Parking & Mobility" },
   description: "Connecticut parking management, local property care, and while-you-park vehicle care from Express Parking & Mobility.",
+  verification: { google: "M8haLdB4KlGZkUlgtrPIoKvItCYCl3TSigHuCrcOms0" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
