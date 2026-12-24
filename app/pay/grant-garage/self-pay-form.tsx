@@ -68,19 +68,11 @@ export function SelfPayForm({pilot=false}:{pilot?:boolean}) {
     <main className="self-pay-page">
       <section className="self-pay-shell">
         <div className="self-pay-heading">
-          <span className="self-pay-kicker">EXPRESS SELF-PAY PARKING</span>
+          <span className="self-pay-kicker">ExpressPark GO</span>
           <h1>Pay &amp; start parking</h1>
           <p>{pilot && <strong>Owner test — real payment</strong>}</p><p><strong>{GRANT_GARAGE.name}</strong><br />{GRANT_GARAGE.address}</p>
         </div>
 
-        {!checkout && <section aria-label="Monthly parking" style={{margin:"16px 0",padding:16,border:"1px solid #e7d9ce",borderRadius:12,background:"#fffaf6"}}>
-          <h2 style={{fontSize:18,margin:"0 0 4px"}}>Monthly parking</h2>
-          <p style={{margin:"0 0 12px",fontSize:14}}>Tax included. Apply first; payment is requested only after availability is confirmed.</p>
-          <div style={{display:"grid",gap:8}}>
-            <a href="/monthly-parking?location=grant-garage" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,padding:12,border:"1px solid #dfc7b7",borderRadius:8,background:"white",color:"#242424",textDecoration:"none"}}><span><strong>Grant Garage</strong><br/><small>96 Orange Street · Apply</small></span><strong>$175/mo</strong></a>
-            <a href="/monthly-parking?location=11-orange" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,padding:12,border:"1px solid #dfc7b7",borderRadius:8,background:"white",color:"#242424",textDecoration:"none"}}><span><strong>11 Orange Street Surface Lot</strong><br/><small>11 Orange Street · Apply</small></span><strong>$100/mo</strong></a>
-          </div>
-        </section>}
         {checkout ? <CloverPayment key={checkout.attemptId} publicKey={process.env.NEXT_PUBLIC_CLOVER_IFRAME_PUBLIC_KEY || ""} merchantId="EVPBC6T7AFCR1" environment="production" amountCents={checkout.amountCents}
           charge={async(token,paymentMethod)=>{
             const response=await fetch("/api/payments/charge",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...checkout,division:"parking",token,paymentMethod,expectedAmountCents:checkout.amountCents})});
@@ -169,6 +161,15 @@ export function SelfPayForm({pilot=false}:{pilot?:boolean}) {
             <p className="self-pay-secure">Secure card and mobile payment provided by Clover. No ticket needs to be displayed.</p>
           </form>
         )}
+
+        {!checkout && <section aria-label="Monthly parking" style={{margin:"16px 0",padding:16,border:"1px solid #e7d9ce",borderRadius:12,background:"#fffaf6"}}>
+          <h2 style={{fontSize:18,margin:"0 0 4px"}}>Monthly parking</h2>
+          <p style={{margin:"0 0 12px",fontSize:14}}>Tax included. Apply first; payment is requested only after availability is confirmed.</p>
+          <div style={{display:"grid",gap:8}}>
+            <a href="/monthly-parking?location=grant-garage" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,padding:12,border:"1px solid #dfc7b7",borderRadius:8,background:"white",color:"#242424",textDecoration:"none"}}><span><strong>Grant Garage</strong><br/><small>96 Orange Street · Apply</small></span><strong>$175/mo</strong></a>
+            <a href="/monthly-parking?location=11-orange" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,padding:12,border:"1px solid #dfc7b7",borderRadius:8,background:"white",color:"#242424",textDecoration:"none"}}><span><strong>11 Orange Street Surface Lot</strong><br/><small>11 Orange Street · Apply</small></span><strong>$100/mo</strong></a>
+          </div>
+        </section>}
       </section>
     </main>
   );
