@@ -8,7 +8,7 @@ export default function Home() {
         <span className="eyebrow"><span className="eyebrow-line" />Commercial Garage Operations • Connecticut</span>
         <h1>Parking Management. Done Right.</h1>
         <p className="hero-lede">Local parking experts since 2004.</p>
-        <div className="button-row"><Link className="button button-primary" href="/contact">Get a Management Quote <ArrowIcon /></Link><Link className="button button-quiet" href="/find-parking">Find Monthly Parking <ArrowIcon /></Link></div>
+        <div className="button-row"><Link className="button button-primary" href="/contact">Get a Management Quote <ArrowIcon /></Link><Link className="button button-quiet" href="/monthly-parking">Find Monthly Parking <ArrowIcon /></Link></div>
         <div className="trust-row"><span><CheckIcon />Established 2004</span><span><CheckIcon />Daily &amp; monthly programs</span><span><CheckIcon />Local operating accountability</span></div>
       </div>
       <div className="hero-visual hero-photo hero-garage-exterior reveal reveal-delay">

@@ -111,24 +111,27 @@ export function getParkingOptions(now = new Date()): ParkingOption[] {
         });
       }
     }
-    if (remainingMinutes < 60 && now < dayEnd) {
-      options.push({code:"one-hour",label:"Until 5 PM",detail:"Remaining daytime parking (up to one hour)",amountCents:500,expiresAt:dayEnd.toISOString()});
-    }
-    options.push({
-      code: "daily-max", label: "Until 5 PM",
-      detail: "Day parking maximum", amountCents: 2000,
-      expiresAt: dayEnd.toISOString(),
-    });
-    // Customers who span the 5 PM boundary pay daytime plus the evening rate.
-    // Round a partial daytime hour up; cap daytime at $20.
+    // Charge only the remaining daytime hours, rounded up, with a $20 cap.
     const daytimeHours = Math.ceil((dayEnd.getTime() - now.getTime()) / 3_600_000);
+    const daytimeCents = Math.min(2000, daytimeHours * 500);
+    // At an exact hourly boundary the hourly option already ends at 5 PM.
+    if (!options.some((option) => option.expiresAt === dayEnd.toISOString())) {
+      options.push({
+        code: daytimeHours === 1 ? "one-hour" : "daily-max",
+        label: "Until 5 PM",
+        detail: daytimeCents === 2000 ? "Day parking maximum" : "Remaining daytime parking",
+        amountCents: daytimeCents,
+        expiresAt: dayEnd.toISOString(),
+      });
+    }
+    // Customers who span the 5 PM boundary pay daytime plus the evening rate.
     const eveningDeparture = (parts.weekday === 5 || parts.weekday === 6)
       ? easternDate(parts, 22)
       : easternDate(parts, 21);
     options.push({
       code: "day-evening", label: "Day + Evening",
       detail: `Daytime plus $10 evening; exit by ${parts.weekday === 5 || parts.weekday === 6 ? "10 PM" : "9 PM"}`,
-      amountCents: Math.min(2000, daytimeHours * 500) + 1000,
+      amountCents: daytimeCents + 1000,
       expiresAt: eveningDeparture.toISOString(),
     });
     return options;
