@@ -55,6 +55,9 @@ export default function Home() {
           <li>Enter your plate, state and space number. Choose how long to stay and pay by card, Apple Pay or Google Pay.</li>
         </ol>
         <p className="go-driver-result">See when your parking expires and extend it right from your phone.</p>
+        <div className="button-row" style={{marginTop: 16}}>
+          <Link className="button button-primary" href="/pay/grant-garage">Pay at Grant Garage <ArrowIcon /></Link>
+        </div>
       </div>
     </section>
 
