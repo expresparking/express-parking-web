@@ -33,7 +33,7 @@ export default function Home() {
           <figcaption style={{color:"#d2d8de",fontSize:12,marginTop:8}}>Illustrative parking property.</figcaption>
         </figure>
         <div className="button-row"><Link className="button button-primary" href="/parking-management#revenue-assessment">Request a Free Parking Assessment <ArrowIcon /></Link><a href="/parking-management#revenue-partnership" style={{color:"#fff",fontWeight:700,alignSelf:"center",textDecoration:"underline"}}>See how it works</a></div>
-        <span style={{fontWeight:700,color:"#fff"}}>Powered by ExpressPark <span style={{color:"#F47A21"}}>GO</span> · <a className="go-tech-link" href="/#expresspark-go">Our Digital Parking Technology</a></span>
+        <span style={{fontWeight:700,color:"#fff"}}>Powered by <a className="go-tech-link" href="/#expresspark-go">ExpressPark <span style={{color:"#F47A21"}}>GO</span></a></span>
       </div>
     </section>
 
@@ -50,15 +50,15 @@ export default function Home() {
         <p className="go-driver-brand">How ExpressPark <span>GO</span> works</p>
         <h2 id="go-driver-heading">Park. Scan. Pay.</h2>
         <p className="go-driver-note">No app required.</p>
+        <div className="button-row" style={{marginTop: 16}}>
+          <Link className="button button-primary" href="/pay/grant-garage">Pay at Grant Garage <ArrowIcon /></Link>
+        </div>
         <ol>
           <li>Park and note your space number.</li>
           <li>Scan the QR code on the sign with your phone’s camera.</li>
           <li>Enter your plate, state and space number. Choose how long to stay and pay by card, Apple Pay or Google Pay.</li>
         </ol>
         <p className="go-driver-result">See when your parking expires and extend it right from your phone.</p>
-        <div className="button-row" style={{marginTop: 16}}>
-          <Link className="button button-primary" href="/pay/grant-garage">Pay at Grant Garage <ArrowIcon /></Link>
-        </div>
       </div>
     </section>
 

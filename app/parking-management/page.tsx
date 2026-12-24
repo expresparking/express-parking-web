@@ -75,7 +75,7 @@ export default function ParkingLandingPage() {
       </div>
       <div className="go-technology-panel">
         <h3 style={{color:"#fff",margin:"0 0 12px",fontSize:26}}>You provide the spaces. We handle the parking.</h3>
-        <strong style={{color:"#fff"}}>Powered by ExpressPark <span style={{color:"#F47A21"}}>GO</span> · <a className="go-tech-link" href="/#expresspark-go">Our Digital Parking Technology</a></strong>
+        <strong style={{color:"#fff"}}>Powered by <a className="go-tech-link" href="/#expresspark-go">ExpressPark <span style={{color:"#F47A21"}}>GO</span></a></strong>
       </div>
     </section>
 

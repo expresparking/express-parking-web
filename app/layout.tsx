@@ -22,7 +22,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <header className="site-header">
           <div className="shell nav-wrap">
             <Link className="brand" href="/" aria-label="Express Parking home"><img className="brand-x" src="/images/express-x-logo.png" alt="" /><span><b>EXPRESS</b><small>PARKING &amp; MOBILITY</small></span></Link>
-            <nav aria-label="Primary navigation"><Link href="/find-parking">Find Parking</Link><Link href="/monthly-parking">Monthly Parking</Link><Link className="go-nav-link" href="/pay/grant-garage">ExpressPark <span>GO</span></Link><a href="/parking-management#revenue-partnership" aria-label="ExpressPark GO Partner">GO Partner</a><a href="/#expresspark-go" aria-label="Digital Parking: How ExpressPark GO works">Digital Parking</a><CompanyParkingMenu /><Link href="/property-care">Property Care</Link><Link href="/velor">Velor Car Care</Link><Link href="/contact">Contact</Link></nav>
+            <nav aria-label="Primary navigation"><Link href="/find-parking">Find Parking</Link><Link href="/monthly-parking">Monthly Parking</Link><a className="go-nav-link" href="/#expresspark-go">ExpressPark <span>GO</span></a><a href="/parking-management#revenue-partnership" aria-label="ExpressPark GO Partner">GO Partner</a><CompanyParkingMenu /><Link href="/property-care">Property Care</Link><Link href="/velor">Velor Car Care</Link><Link href="/contact">Contact</Link></nav>
             <Link className="nav-cta" href="/contact">Partner with Express</Link>
             <MobileMenu />
           </div>

@@ -172,7 +172,7 @@ body:has(.self-pay-page) > .site-header { position:relative !important; top:auto
 @media (min-width: 1121px) {
   .site-header .nav-wrap { width: min(1320px, 100% - 40px); }
 }
-@media (max-width: 1359px) {
+@media (max-width: 1270px) {
   .site-header .nav-cta { display: none !important; }
 }
 @media (min-width: 1121px) and (max-width: 1219px) {
@@ -204,6 +204,7 @@ body:has(.self-pay-page) > .site-header { position:relative !important; top:auto
   }
   .parking-quick-links a + a { border-left: 1px solid #e2e8f0; }
   .parking-quick-links a:first-child { color: #b64b00; }
+  .parking-quick-links a:nth-child(2) { font-size: clamp(12px, 3.4vw, 14px); }
 }
 @media (max-width: 800px) {
   .parking-home .go-driver-guide { padding-top: 8px; }
