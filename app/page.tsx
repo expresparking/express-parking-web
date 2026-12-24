@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowIcon, CheckIcon } from "./ui";
+import { ArrowIcon, CheckIcon, ParkingQuickLinks } from "./ui";
 
 export default function Home() {
   return <main className="parking-home">
+    <ParkingQuickLinks />
     <section className="hero shell">
       <div className="hero-copy reveal">
         <span className="eyebrow"><span className="eyebrow-line" />Commercial Garage Operations • Connecticut</span>
@@ -32,7 +33,7 @@ export default function Home() {
           <figcaption style={{color:"#d2d8de",fontSize:12,marginTop:8}}>Illustrative parking property.</figcaption>
         </figure>
         <div className="button-row"><Link className="button button-primary" href="/parking-management#revenue-assessment">Request a Free Parking Assessment <ArrowIcon /></Link><Link href="/parking-management#revenue-partnership" style={{color:"#fff",fontWeight:700,alignSelf:"center",textDecoration:"underline"}}>See how it works</Link></div>
-        <span style={{fontWeight:700,color:"#fff"}}>Powered by ExpressPark <span style={{color:"#F47A21"}}>GO</span> · Our Digital Parking Technology</span>
+        <span style={{fontWeight:700,color:"#fff"}}>Powered by ExpressPark <span style={{color:"#F47A21"}}>GO</span> · <Link className="go-tech-link" href="/#expresspark-go">Our Digital Parking Technology</Link></span>
       </div>
     </section>
 

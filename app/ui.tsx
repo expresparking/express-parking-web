@@ -1,3 +1,13 @@
+import Link from "next/link";
+
+export function ParkingQuickLinks() {
+  return <nav className="shell parking-quick-links" aria-label="ExpressPark GO">
+    <Link href="/pay/grant-garage">Pay to Park</Link>
+    <Link href="/parking-management#revenue-partnership">GO Partner</Link>
+    <Link href="/#expresspark-go">Digital Parking</Link>
+  </nav>;
+}
+
 export function ArrowIcon() {
   return <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg>;
 }

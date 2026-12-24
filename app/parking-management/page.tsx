@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowIcon, CheckIcon } from "../ui";
+import { ArrowIcon, CheckIcon, ParkingQuickLinks } from "../ui";
 import { InquiryForm } from "../components/InquiryForm";
 
 export const metadata: Metadata = {
@@ -30,6 +30,7 @@ const capabilities = [
 
 export default function ParkingLandingPage() {
   return <main className="parking-management-page">
+    <ParkingQuickLinks />
     <section className="parking-landing-hero refined-parking-hero">
       <div className="shell parking-landing-grid refined-parking-hero-grid">
         <div className="refined-parking-hero-copy">
@@ -74,7 +75,7 @@ export default function ParkingLandingPage() {
       </div>
       <div className="go-technology-panel">
         <h3 style={{color:"#fff",margin:"0 0 12px",fontSize:26}}>You provide the spaces. We handle the parking.</h3>
-        <strong style={{color:"#fff"}}>Powered by ExpressPark <span style={{color:"#F47A21"}}>GO</span> · Our Digital Parking Technology</strong>
+        <strong style={{color:"#fff"}}>Powered by ExpressPark <span style={{color:"#F47A21"}}>GO</span> · <Link className="go-tech-link" href="/#expresspark-go">Our Digital Parking Technology</Link></strong>
       </div>
     </section>
 
