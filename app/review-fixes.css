@@ -109,3 +109,60 @@ body:has(.self-pay-page) > .site-header { position:relative !important; top:auto
 
 .site-header .go-nav-link span{color:#b64b00}
 @media(max-width:660px){.about-hero,.find-hero,.property-care-theme .property-care-main-hero{padding-block:28px!important}.story-grid,.location-list,.coach-parking-section,.parking-note,.property-care-theme .property-care-services{padding-block:24px!important}.story-grid,.find-hero-grid{gap:20px!important}.vr-page .vr-hero{padding-block:28px!important}.vr-page .vr-section:has(>h2){padding-block:24px!important}.vr-page .vr-section:has(>h2) .vr-grid{gap:12px!important}}
+
+/* ExpressPark GO driver guide on the homepage */
+.parking-home .go-driver-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 56px);
+  padding-block: 12px;
+  color: #17212b;
+}
+.go-driver-guide img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+}
+.go-driver-guide p, .go-driver-guide ol {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #353e48;
+}
+.go-driver-guide .go-driver-brand {
+  color: #17212b;
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+.go-driver-brand span { color: #b64a00; }
+.go-driver-guide h2 {
+  font-size: clamp(2rem, 4.2vw, 3.5rem);
+  line-height: 1.08;
+  letter-spacing: -.045em;
+  font-weight: 700;
+  margin: 8px 0;
+  color: #17212b;
+}
+.go-driver-guide .go-driver-note { font-weight: 600; color: #17212b; }
+.go-driver-guide ol {
+  display: grid;
+  gap: 10px;
+  margin-block: 18px;
+  padding-left: 1.6em;
+  list-style: decimal;
+}
+.go-driver-guide li { padding-left: 4px; color: inherit; }
+.go-driver-guide li::marker { color: #b64a00; font-weight: 700; }
+.go-driver-guide .go-driver-result { color: #17212b; font-weight: 600; }
+@media (max-width: 800px) {
+  .parking-home .go-driver-guide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-block: 0;
+  }
+  .go-driver-guide img { border-radius: 12px; }
+  .go-driver-guide h2 { font-size: clamp(2rem, 9vw, 2.75rem); }
+  .go-driver-guide ol { margin-block: 12px; gap: 8px; }
+}

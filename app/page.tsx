@@ -36,6 +36,28 @@ export default function Home() {
       </div>
     </section>
 
+    <section className="shell go-driver-guide" id="expresspark-go" aria-labelledby="go-driver-heading">
+      <img
+        src="/images/expresspark-go-park-scan-pay.webp"
+        alt="Illustration of an ExpressPark GO sign and a phone showing Parking Active, the expiration time and an Extend Parking button."
+        width={1536}
+        height={1024}
+        loading="lazy"
+        decoding="async"
+      />
+      <div>
+        <p className="go-driver-brand">How ExpressPark <span>GO</span> works</p>
+        <h2 id="go-driver-heading">Park. Scan. Pay.</h2>
+        <p className="go-driver-note">No app required.</p>
+        <ol>
+          <li>Park and note your space number.</li>
+          <li>Scan the QR code on the sign with your phone’s camera.</li>
+          <li>Enter your plate, state and space number. Choose how long to stay and pay by card, Apple Pay or Google Pay.</li>
+        </ol>
+        <p className="go-driver-result">See when your parking expires and extend it right from your phone.</p>
+      </div>
+    </section>
+
     <section className="section shell garage-hero-feature" id="garage-management">
       <div className="section-heading"><span className="eyebrow"><span className="eyebrow-line" />Garage Management</span><h2>Big-facility discipline. Local operating control.</h2><p>Staffing, access, payments and revenue control.</p></div>
       <div className="garage-feature-grid">
