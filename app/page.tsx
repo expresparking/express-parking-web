@@ -32,8 +32,8 @@ export default function Home() {
           <img src="/images/parking-revenue-partnership.webp" alt="Illustration of a Connecticut-style commercial property with parked cars and several available parking spaces" width={1200} height={675} loading="lazy" decoding="async" style={{display:"block",width:"100%",height:"auto",maxHeight:420,objectFit:"cover",borderRadius:10}} />
           <figcaption style={{color:"#d2d8de",fontSize:12,marginTop:8}}>Illustrative parking property.</figcaption>
         </figure>
-        <div className="button-row"><Link className="button button-primary" href="/parking-management#revenue-assessment">Request a Free Parking Assessment <ArrowIcon /></Link><Link href="/parking-management#revenue-partnership" style={{color:"#fff",fontWeight:700,alignSelf:"center",textDecoration:"underline"}}>See how it works</Link></div>
-        <span style={{fontWeight:700,color:"#fff"}}>Powered by ExpressPark <span style={{color:"#F47A21"}}>GO</span> · <Link className="go-tech-link" href="/#expresspark-go">Our Digital Parking Technology</Link></span>
+        <div className="button-row"><Link className="button button-primary" href="/parking-management#revenue-assessment">Request a Free Parking Assessment <ArrowIcon /></Link><a href="/parking-management#revenue-partnership" style={{color:"#fff",fontWeight:700,alignSelf:"center",textDecoration:"underline"}}>See how it works</a></div>
+        <span style={{fontWeight:700,color:"#fff"}}>Powered by ExpressPark <span style={{color:"#F47A21"}}>GO</span> · <a className="go-tech-link" href="/#expresspark-go">Our Digital Parking Technology</a></span>
       </div>
     </section>
 

@@ -3,8 +3,8 @@ import Link from "next/link";
 export function ParkingQuickLinks() {
   return <nav className="shell parking-quick-links" aria-label="ExpressPark GO">
     <Link href="/pay/grant-garage">Pay to Park</Link>
-    <Link href="/parking-management#revenue-partnership">GO Partner</Link>
-    <Link href="/#expresspark-go">Digital Parking</Link>
+    <a href="/parking-management#revenue-partnership">GO Partner</a>
+    <a href="/#expresspark-go">Digital Parking</a>
   </nav>;
 }
 
