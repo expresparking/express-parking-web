@@ -30,10 +30,10 @@ function useMenuClose() {
 
 export function CompanyParkingMenu() {
   const { ref, close } = useMenuClose();
-  return <details className="company-parking-menu" ref={ref}><summary>Company &amp; Parking</summary><div><Link onClick={close} href="/parking-management">Parking Management</Link><Link onClick={close} href="/about">About Express</Link></div></details>;
+  return <details className="company-parking-menu" ref={ref}><summary>Company &amp; Parking</summary><div><Link onClick={close} href="/parking-management">Parking Management</Link><Link onClick={close} href="/parking-management#revenue-partnership">ExpressPark GO Partner</Link><Link onClick={close} href="/about">About Express</Link></div></details>;
 }
 
 export default function MobileMenu() {
   const { ref, close } = useMenuClose();
-  return <details className="mobile-menu" ref={ref}><summary>Menu</summary><div><Link onClick={close} href="/find-parking">Find Parking</Link><Link onClick={close} href="/monthly-parking">Monthly Parking</Link><Link onClick={close} className="go-nav-link" href="/parking-management#revenue-partnership">ExpressPark <span>GO</span></Link><span className="mobile-menu-group">Company &amp; Parking</span><Link onClick={close} href="/parking-management">Parking Management</Link><Link onClick={close} href="/about">About Express</Link><Link onClick={close} href="/property-care">Property Care</Link><Link onClick={close} href="/velor">Velor Car Care</Link><Link onClick={close} href="/contact">Contact</Link><Link onClick={close} className="mobile-nav-cta" href="/contact">Partner with Express</Link></div></details>;
+  return <details className="mobile-menu" ref={ref}><summary>Menu</summary><div><Link onClick={close} href="/find-parking">Find Parking</Link><Link onClick={close} href="/monthly-parking">Monthly Parking</Link><Link onClick={close} className="go-nav-link" href="/#expresspark-go">ExpressPark <span>GO</span></Link><span className="mobile-menu-group">Company &amp; Parking</span><Link onClick={close} href="/parking-management">Parking Management</Link><Link onClick={close} href="/about">About Express</Link><Link onClick={close} href="/property-care">Property Care</Link><Link onClick={close} href="/velor">Velor Car Care</Link><Link onClick={close} href="/contact">Contact</Link><Link onClick={close} className="mobile-nav-cta" href="/contact">Partner with Express</Link></div></details>;
 }
