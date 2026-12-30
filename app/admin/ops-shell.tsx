@@ -12,6 +12,7 @@ export default function OpsShell({active,children}:{active:"monthly"|"velor";chi
         </div>
         <Link className="monthly" href="/admin/monthly" aria-current={active==="monthly"?"page":undefined}>Monthly Parking</Link>
         <Link className="velor" href="/admin/velor" aria-current={active==="velor"?"page":undefined}>Velor Car Care</Link>
+        <a className="monthly" href="https://express-ct-opportunities.nebyatbn.chatgpt.site" target="_blank" rel="noopener noreferrer" aria-label="CT Opportunities (opens in a new tab)">CT Opportunities</a>
       </nav>
       <div className="express-ops-content">{children}</div>
     </div>
