@@ -17,7 +17,8 @@ export default function FindParkingPage() {
       <section className="find-nearby" aria-labelledby="nearby-parking">
         <h2 id="nearby-parking">Parking near City Hall, the courts and State Street Station</h2>
         <p><strong>IRS and Social Security offices:</strong> For an appointment at 150 Court Street, park by the hour at Grant Garage, 96 Orange Street.</p>
-        <p><strong>New Haven City Hall and the courts:</strong> Both Orange Street locations are near City Hall, New Haven Superior Court and the federal courthouse on Church Street. For jury duty, follow the parking instructions on your summons.</p>
+        <p><strong>New Haven City Hall and the courts:</strong> Both Orange Street locations are near City Hall, New Haven Superior Court and the federal courthouse on Church Street.</p>
+        <p><strong>Royal Vision Associates:</strong> Visiting 815 Chapel Street? Park nearby at Grant Garage, 96 Orange Street.</p>
         <p><strong>New Haven State Street train station:</strong> Grant Garage at 96 Orange Street is closer to the station than the 11 Orange Street lot. Train riders can park all day for <strong>$15</strong>. Pay the attendant, not online, and exit by <strong>8 PM</strong>.</p>
       </section>
     </div>
