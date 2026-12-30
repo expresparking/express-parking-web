@@ -35,7 +35,7 @@ export default function ConnectPage() {
           <span>Garages</span><span>Surface Lots</span><span>Valet</span><span>Parking Ambassadors</span><span>Events</span><span style={{color:"#4c7b34"}}>Velor Car Care</span>
         </div>
         <div style={{marginTop:17}}><div style={{fontSize:10.5,letterSpacing:1.5,color:"#666",marginBottom:10}}>SHARE CONTACT</div><button onClick={shareCard} style={{color:"#ff5a00",border:"1px solid #f0c6ae",borderRadius:12,padding:"11px 18px",fontSize:12,fontWeight:500,background:"#fff",cursor:"pointer"}}>Share this card</button></div>
-        <div style={{color:"#666b70",fontSize:10.5,marginTop:15,lineHeight:1.6}}>Cell (203) 464-2233</div>
+        <div style={{color:"#666b70",fontSize:10.5,marginTop:15,lineHeight:1.6}}><span style={{whiteSpace:"nowrap"}}>Cell (203) 464-2233</span> <span aria-hidden="true"> &nbsp;•&nbsp; </span> <a href="tel:+12039410954" style={{color:"inherit",whiteSpace:"nowrap",textDecoration:"underline",textUnderlineOffset:3}}>Office (203) 941-0954</a></div>
         <div style={{margin:"20px -23px -20px",background:"#173c30",color:"#fff",padding:"14px 18px",borderRadius:"0 0 28px 28px",fontSize:10.5}}>Connecticut owned · Professional parking management since 2004</div>
       </section>
     </main>
