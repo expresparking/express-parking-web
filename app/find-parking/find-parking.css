@@ -1,0 +1,134 @@
+/* Keep the shared navigation and logo changes local to Find Parking. */
+body:has(.find-parking-page) > .site-header {
+  background: #f2f5f8 !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+body:has(.find-parking-page) .site-header .brand {
+  gap: 8px;
+  white-space: nowrap;
+}
+body:has(.find-parking-page) .site-header .brand-x {
+  width: 26px;
+  height: 30px;
+  filter: brightness(0) saturate(100%) invert(42%) sepia(98%) saturate(3753%) hue-rotate(3deg) brightness(104%) contrast(104%);
+}
+body:has(.find-parking-page) .site-header .brand > span:last-child {
+  flex-direction: row;
+  align-items: baseline;
+  gap: .3em;
+}
+body:has(.find-parking-page) .site-header .brand :is(b, small) {
+  margin: 0;
+  color: #b94608 !important;
+  font-size: clamp(11px, 3.25vw, 14px) !important;
+  font-weight: 850;
+  letter-spacing: 0;
+}
+@media (max-width: 359px) {
+  body:has(.find-parking-page) .site-header .brand-x { width: 21px; }
+  body:has(.find-parking-page) .site-header .brand { gap: 5px; }
+}
+@media (min-width: 1121px) and (max-width: 1340px) {
+  body:has(.find-parking-page) .site-header .nav-cta { display: none !important; }
+  body:has(.find-parking-page) .site-header .brand :is(b, small) { font-size: 12px !important; }
+}
+
+.find-parking-page { background: #f2f5f8 !important; }
+.find-directory {
+  width: min(100% - 24px, 600px);
+  display: grid;
+  gap: 14px;
+  padding: 4px 0 24px;
+  color: #12243a;
+}
+.find-directory h1 {
+  font-size: clamp(20px, 5.3vw, 30px);
+  font-weight: 750;
+  letter-spacing: -.04em;
+  line-height: 1.2;
+  margin: 0 4px;
+}
+.find-location {
+  min-width: 0;
+  background: white;
+  border: 1px solid #dce3eb;
+  border-radius: 14px;
+  overflow: hidden;
+  align-self: start;
+}
+.find-location h2 {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0;
+  background: linear-gradient(115deg, #12223b, #153e61);
+  color: white;
+  font-size: 19px;
+  letter-spacing: -.025em;
+  font-weight: 750;
+  padding: 10px 16px;
+}
+.find-location h2 span {
+  display: grid;
+  place-items: center;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  font-size: 20px;
+  width: 32px;
+  height: 32px;
+  line-height: 1;
+}
+.find-photo { position: relative; }
+.find-photo img { display: block; width: 100%; height: auto; aspect-ratio: 2.45; object-fit: cover; }
+.find-location button, .find-details summary { cursor: pointer; min-height: 44px; font-weight: 600; }
+.find-photo button {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  color: white;
+  background: #10253aed;
+  border-radius: 8px;
+  font-size: 13px;
+  padding: 0 12px;
+}
+.find-info { padding: 14px 17px 12px; font-size: 15px; }
+.find-info p { margin: 0; font-size: 14px; line-height: 1.5; }
+.find-options { display: flex; gap: 20px; border-bottom: 1px solid #dee3e8; margin-top: 3px; }
+.find-options button { border-bottom: 3px solid transparent; color: #506073; padding: 0; }
+.find-options button[aria-pressed="true"] { color: #b7410c; border-color: currentColor; }
+.find-price { display: flex; flex-wrap: wrap; gap: 5px; align-items: baseline; margin: 8px 0 3px; }
+.find-price strong { font-size: 30px; font-weight: 750; line-height: 1.35; letter-spacing: -.04em; }
+.find-price small { margin-left: auto; font-size: 13px; color: #506073; }
+.find-info .find-availability { color: #506073; }
+.find-details { font-size: 14px; }
+.find-details summary { padding: 11px 0; }
+.find-details dl > div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid #dee3e8; }
+.find-details h3 { font-weight: 700; margin: 12px 0 4px; }
+.find-details p { margin-bottom: 14px; }
+.find-actions { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 10px; margin-top: 6px; }
+.find-actions a { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; text-align: center; font-weight: 650; }
+.find-actions .find-primary { width: 100%; background: #f66a20; color: #14273a; border-radius: 9px; font-weight: 750; }
+.find-actions .find-primary:hover { background: #ff7a30; }
+.find-actions .find-secondary { font-size: 14px; color: #153e61; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 359px) {
+  .find-actions .find-secondary { font-size: 13px; }
+}
+.find-location :is(button, summary, a):focus-visible { outline: 3px solid #2075bc; outline-offset: 2px; }
+.find-nearby { padding: 10px 4px 0; }
+.find-nearby h2 { font-size: 21px; font-weight: 750; line-height: 1.25; letter-spacing: -.02em; }
+.find-nearby p { font-size: 15px; line-height: 1.55; margin-top: 10px; }
+.find-parking-page .coach-parking-section { padding-block: 24px 42px !important; }
+@media (min-width: 850px) {
+  .find-directory {
+    width: min(100% - 48px, 1080px);
+    grid-template-columns: 1.15fr 1fr;
+    grid-template-rows: auto auto 1fr;
+    gap: 22px;
+    padding-top: 18px;
+  }
+  .find-directory h1 { grid-column: 1 / -1; }
+  .find-location:first-of-type { grid-row: span 2; }
+  .find-info { padding: 18px 22px 14px; }
+  .find-nearby { padding: 0 6px; }
+}
